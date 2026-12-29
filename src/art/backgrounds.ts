@@ -191,13 +191,36 @@ function octagon(c: Ctx, len: number, lv: LevelDef) {
   rect(c, 0, FLOOR_Y, len, H - FLOOR_Y, vgrad(c, FLOOR_Y, H, 'transparent', 'rgba(5,4,12,.75)'));
 }
 
+/** Бетонная колонна: закрывает стык двух соседних экранов этажа */
+function pillar(scene: Phaser.Scene, lv: LevelDef) {
+  const key = `gen_pillar_${lv.floor}`;
+  if (scene.textures.exists(key)) return key;
+  const t = scene.textures.createCanvas(key, 150, H)!, c = t.getContext(), r = rng(lv.floor * 131);
+  const side = (w: string, x: number, bw: number) => { rect(c, x, 0, bw, 592, w); };
+  side('#5d5a52', 27, 96);
+  c.save(); c.globalAlpha = 0.28; rect(c, 27, 330, 96, 262, lv.paint); c.restore();
+  const g = c.createLinearGradient(27, 0, 123, 0); g.addColorStop(0, 'rgba(8,6,16,.75)'); g.addColorStop(0.35, 'rgba(8,6,16,.12)'); g.addColorStop(0.7, 'rgba(8,6,16,.3)'); g.addColorStop(1, 'rgba(8,6,16,.8)');
+  for (let i = 0; i < 26; i++) { c.fillStyle = i % 2 ? 'rgba(15,12,20,.22)' : 'rgba(225,215,190,.10)'; c.fillRect(29 + r() * 76, r() * 570, 4 + r() * 16, 5 + r() * 34); }
+  c.strokeStyle = 'rgba(12,10,16,.75)'; c.lineWidth = 2;
+  for (let i = 0; i < 6; i++) { let x = 38 + r() * 74, y = r() * 520; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 4; k++) { x = Math.min(118, Math.max(32, x + r() * 22 - 11)); y += 7 + r() * 15; c.lineTo(x, y); } c.stroke(); }
+  rect(c, 27, 0, 96, 592, g); rect(c, 27, 0, 96, 592, vgrad(c, 0, 260, 'rgba(6,4,12,.7)', 'rgba(6,4,12,0)'));
+  c.strokeStyle = '#0d0b12'; c.lineWidth = 4; c.strokeRect(27, -6, 96, 598);
+  box(c, 17, 566, 116, 30, '#3b3833', '#0d0b12', 4); rect(c, 19, 568, 112, 4, 'rgba(255,240,210,.16)');
+  c.fillStyle = 'rgba(0,0,0,.42)'; c.beginPath(); c.ellipse(75, 600, 74, 9, 0, 0, 7); c.fill(); rect(c, 19, 584, 112, 11, '#2c2a27');
+  t.refresh();
+  return key;
+}
+
 /** Запекает фон этажа в текстуры по 1280 px. Если есть картинка bg_<этаж> — берёт её. */
 export function buildBackground(scene: Phaser.Scene, lv: LevelDef, len: number) {
   const custom = `bg_${lv.floor}`;
   if (scene.textures.exists(custom)) {
     const src = scene.textures.get(custom).getSourceImage();
     const w = Math.round((src.width * H) / src.height);
-    for (let x = 0; x < len; x += w) scene.add.image(x, 0, custom).setOrigin(0).setDisplaySize(w, H).setDepth(-100);
+    for (let x = 0; x < len; x += w) {
+      scene.add.image(x, 0, custom).setOrigin(0).setDisplaySize(w, H).setDepth(-100);
+      if (x) scene.add.image(x, 0, pillar(scene, lv)).setOrigin(0.5, 0).setDepth(-99);
+    }
     return;
   }
   for (let i = 0; i * W < len; i++) {
@@ -216,8 +239,9 @@ export function buildBackground(scene: Phaser.Scene, lv: LevelDef, len: number) 
 export function buildStairwell(scene: Phaser.Scene, from: number, to: number): boolean {
   if (scene.textures.exists('img_stairwell')) {
     scene.add.image(0, 0, 'img_stairwell').setOrigin(0).setDisplaySize(W, H).setDepth(-100);
-    // номер следующего этажа в надписи «… ЭТАЖ →» на стене
-    scene.add.text(1188, 403, String(to), { fontFamily: FONT, fontSize: '25px', color: '#3a342e' }).setOrigin(0.5).setAngle(-3).setDepth(-99);
+    // номер следующего этажа в надписи «ЭТАЖ … ↑» у верхней двери
+    scene.add.text(1096, 195, String(to), { fontFamily: FONT, fontSize: '22px', color: '#5a3a26' }).setOrigin(0.5).setScale(0.62, 1).setAngle(-6).setDepth(-99);
+    if (scene.textures.exists('img_stairwell_rail')) scene.add.image(0, 0, 'img_stairwell_rail').setOrigin(0).setDisplaySize(W, H).setDepth(45);
     return true;
   }
   const key = 'gen_stairs';

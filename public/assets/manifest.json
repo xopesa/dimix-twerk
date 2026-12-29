@@ -4,7 +4,8 @@
     "elephants": "sprites/elephants.png",
     "tornado": "sprites/tornado.png",
     "router": "sprites/router.png",
-    "stairwell": "images/stairwell.png"
+    "stairwell": "images/stairwell.png",
+    "stairwell_rail": "images/stairwell-rail.png"
   },
   "audio": {
     "main_menu": "audio/main-menu.mp3",

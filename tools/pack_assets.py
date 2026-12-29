@@ -7,7 +7,7 @@ import shutil
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC, OUT = ROOT / 'DMX', ROOT / 'public' / 'assets'
@@ -239,41 +239,41 @@ def hologram(im):
 
 
 def stairwell():
-    im = Image.open(SRC / 'stairwell.jpeg').convert('RGB')
-    # стираем цифру в надписи «8 ЭТАЖ»: номер следующего этажа пишет игра
-    x0, y0, x1, y1 = (round(v * K) for v in (1386.4, 458.5, 1398.4, 486.5))
-    w = x1 - x0
-    patch = im.crop((x0 - w, y0, x0, y1)).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-    mask = Image.new('L', patch.size, 0); mask.paste(255, (2, 3, w - 1, patch.height - 3))
-    im.paste(patch, (x0, y0), mask.filter(ImageFilter.GaussianBlur(1.2)))
+    im = Image.open(SRC / 'Floor/Подьезд.jpeg').convert('RGB')
+    # стираем цифру в надписи «ЭТАЖ 2»: номер следующего этажа пишет игра
+    x0, y0, x1, y1 = 2294, 390, 2312, 431
+    a = np.asarray(im).astype(np.float32).copy()
+    t = np.linspace(0, 1, y1 - y0)[:, None, None]
+    a[y0:y1, x0:x1] = a[y0 - 5:y0, x0:x1].mean(0) * (1 - t) + a[y1:y1 + 4, x0:x1].mean(0) * t
+    im = Image.fromarray(a.astype(np.uint8))
+    # ближние перила отдельным слоем: герой поднимается за ними
+    mask = Image.new('L', im.size, 0); d = ImageDraw.Draw(mask)
+    p = lambda *pts: [(x + 1110, y + 520) for x, y in pts]
+    top = lambda x: 38 + max(0, 1050 - x) * 0.616
+    low = lambda x: 222 + max(0, 1060 - x) * 0.6255
+    d.line(p((26, top(26)), (1050, 38), (1550, 38)), fill=255, width=25, joint='curve')
+    d.line(p((86, low(86)), (1060, 222), (1515, 222)), fill=255, width=13, joint='curve')
+    for x in (138, 194, 303, 363, 468, 520, 638, 690, 743, 798, 903, 955, 1007, 1110, 1160, 1210, 1258, 1361, 1411, 1462):
+        d.rectangle(p((x - 6, top(x)), (x + 6, low(x))), fill=255)
+    for x, y in ((83, 897), (250, 793), (413, 688), (588, 580), (852, 424), (1060, 264), (1312, 263), (1512, 263)):
+        d.rectangle(p((x - 8, top(x)), (x + 8, y)), fill=255); d.rectangle(p((x - 14, y - 11), (x + 14, y)), fill=255)
+    rail = im.copy(); rail.putalpha(mask)
     im.resize((1280, 720), Image.LANCZOS).save(OUT / 'images/stairwell.png', optimize=True)
-
-
-# ---------- фоны этажей ----------
-# верх и низ комнат на levels-sheet (превью 1500x844). Берём центральную и правую комнаты: в левой подписи
-ROOMS = [(55, 142.5), (154, 241.5), (252, 339.5), (350, 437.5), (448.5, 536), (547, 634.5), (645.5, 733), (743.5, 831)]
+    rail.resize((1280, 720), Image.LANCZOS).save(OUT / 'images/stairwell-rail.png', optimize=True)
 
 
 def floor_bg(n):
-    im = Image.open(SRC / 'levels-sheet.jpeg').convert('RGB')
-    y0, y1 = ROOMS[n - 1]
-    # пиксель текстуры = 2 игровых: этаж 5120x720 (крыша 1600x720), пол комнаты на y = 628
-    scale, W2, H2, bottom = 5.3 / 2, 800 if n == 8 else 2560, 360, 314
-    parts = [(750 - 400 / scale, 750 + 400 / scale)] if n == 8 else [(374, 1126), (1136, 1136 + 2560 / scale - 752)]
-    h = round((y1 - y0) * scale)
-    out = Image.new('RGB', (W2, H2)); x = 0
-    for a, b in parts:
-        w = round((b - a) * scale)
-        out.paste(crop(im, a, y0, b, y1).resize((w, h), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.6, 80, 2)), (x, bottom - h)); x += w
-    a = np.asarray(out).astype(np.float32).copy()
-    top = bottom - h
-    # потолок уходит в темноту, пол отражается вниз и темнеет
-    ceil = np.asarray(Image.fromarray(a[top + 1:top + 2].astype(np.uint8)).filter(ImageFilter.GaussianBlur(6))).astype(np.float32)
-    a[:top] = ceil * np.linspace(0.25, 0.95, top)[:, None, None]
-    m = H2 - bottom
-    strip = np.asarray(Image.fromarray(a[bottom - 14:bottom - 1].astype(np.uint8)[::-1]).resize((W2, m), Image.BICUBIC).filter(ImageFilter.GaussianBlur(7))).astype(np.float32)
-    a[bottom - 1:] = np.concatenate([strip[:1], strip]) * np.linspace(1, 0.3, m + 1)[:, None, None]
-    Image.fromarray(np.clip(a * 0.88, 0, 255).astype(np.uint8)).save(OUT / f'backgrounds/floor-{n}.jpeg', quality=88, optimize=True, progressive=True)
+    """Фон этажа из DMX/Floor: экран 1280x720, крыша 1600x720. Чуть темнее исходника, чтобы бойцы читались"""
+    im = Image.open(SRC / f'Floor/F{n}.jpeg').convert('RGB')
+    im = im.resize((1600, 900), Image.LANCZOS).crop((0, 120, 1600, 840)) if n == 8 else im.resize((1280, 720), Image.LANCZOS)
+    if n < 8:  # пол на краях плавно сводим, чтобы соседние экраны стыковались без шва
+        a = np.asarray(im).astype(np.float32).copy(); m = 90
+        k = (np.linspace(0.5, 0, m)[None, :, None]) * np.clip((np.arange(720) - 540) / 40, 0, 1)[:, None, None]
+        left, right = a[:, :m].copy(), a[:, :-m - 1:-1].copy()
+        a[:, :m] = left * (1 - k) + right * k
+        a[:, :-m - 1:-1] = right * (1 - k) + left * k
+        im = Image.fromarray(a.astype(np.uint8))
+    im.point(lambda v: round(v * 0.9)).save(OUT / f'backgrounds/floor-{n}.jpeg', quality=90, optimize=True, progressive=True)
 
 
 def boss(name):
