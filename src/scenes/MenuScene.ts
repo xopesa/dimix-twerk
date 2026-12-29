@@ -5,7 +5,7 @@ import { LEVELS } from '../config/levels';
 import { CharacterView } from '../entities/CharacterView';
 import { dimixLook } from '../entities/Player';
 import { ButtonList, label, muteButton } from '../ui/widgets';
-import { audioUrls } from '../utils/assets';
+import { audioUrls, spriteOf } from '../utils/assets';
 import { controls, touch } from '../utils/controls';
 import { sfx } from '../utils/sound';
 import { newRun, run } from '../utils/state';
@@ -44,7 +44,8 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private buildCover() {
-    this.hero = null;
+    // живой Димикс в стойке idle рядом с кнопками (на самой обложке он нарисован)
+    this.hero = spriteOf.dimix ? new CharacterView(this, 'dimix', { ...dimixLook(run.weapon, run.outfit), scale: 1.2 }, undefined, 5) : null;
     this.add.image(W / 2, H / 2, 'img_main_menu').setDisplaySize(W, H).setDepth(-100);
     // лёгкое затемнение слева под кнопки
     this.add.graphics().setDepth(-90).fillGradientStyle(0x05040a, 0x05040a, 0x05040a, 0x05040a, 0, 0, 0.8, 0).fillRect(0, 300, 640, H - 300);
@@ -80,6 +81,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private main() {
+    this.hero?.setAlpha(1);
     this.show(new ButtonList(this, [
       { text: 'НАЧАТЬ ИГРУ', cb: () => this.go(1) },
       { text: 'ВЫБОР ЭТАЖА', cb: () => this.floors() },
@@ -90,6 +92,7 @@ export class MenuScene extends Phaser.Scene {
   private back(y: number) { return { text: '< НАЗАД', cb: () => this.main(), y }; }
 
   private floors() {
+    if (this.art) this.hero?.setAlpha(0);
     this.show(new ButtonList(this, [
       ...LEVELS.map((l) => ({ text: l.floor <= run.unlocked ? `${l.floor}. ${l.name}` : `${l.floor}. ЗАКРЫТО`, enabled: l.floor <= run.unlocked, cb: () => this.go(l.floor) })),
       this.back(0),
@@ -97,6 +100,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private help() {
+    if (this.art) this.hero?.setAlpha(0);
     this.show(new ButtonList(this, [this.back(0)], 72, 660, 200, 44, 1, 10, 20, 32));
     const g = this.add.graphics().setDepth(30);
     g.fillStyle(C.ink, 0.93).fillRect(56, 328, 800, 322); g.lineStyle(3, C.cyan).strokeRect(56, 328, 800, 322);
@@ -107,6 +111,7 @@ export class MenuScene extends Phaser.Scene {
   update(_t: number, ms: number) {
     const dt = Math.min(ms, 40) / 1000;
     this.pose += dt;
+    if (this.art) { this.hero?.update(dt, 556, 664, 1, 'idle', 0, 664); this.list?.update(); if (controls.pressed('pause')) this.main(); return; }
     const seq = ['idle', 'idle', 'a1', 'a2', 'a3', 'idle', 'cast', 'heavy'];
     const p = (this.pose / 0.55) % seq.length;
     this.hero?.update(dt, 900, 668, -1, seq[Math.floor(p)], p % 1, 668);

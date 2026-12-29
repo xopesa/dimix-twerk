@@ -6,6 +6,7 @@ import { OUTFITS, OUTFIT_IDS, WEAPONS, WEAPON_IDS } from '../config/weapons';
 import { CharacterView } from '../entities/CharacterView';
 import { dimixLook } from '../entities/Player';
 import { label, muteButton, skew, skewLine } from '../ui/widgets';
+import { audioUrls, queueSheets } from '../utils/assets';
 import { controls, touch } from '../utils/controls';
 import { sfx } from '../utils/sound';
 import { run, save, weaponUnlocked } from '../utils/state';
@@ -50,7 +51,9 @@ export class StairwellScene extends Phaser.Scene {
     label(this, W / 2, 26, `ЧЕКПОИНТ. ДАЛЬШЕ: ${next.boss.name}`, 24, C.pink).setOrigin(0.5, 0).setDepth(110);
     if (touch.active) label(this, W / 2, 694, 'Нажимай на предметы', 16, 0xb8b0d0, 4).setOrigin(0.5).setDepth(110);
     muteButton(this, W - 24, 20);
-    sfx.music(-5, 84);
+    sfx.playTrack(audioUrls[`stairwell_${this.from % 2 ? 1 : 2}`], () => sfx.music(-5, 84));
+    // пока игрок отдыхает, подгружаем следующего босса
+    queueSheets(this, next.boss.id); this.load.start();
     save();
   }
 
@@ -64,7 +67,7 @@ export class StairwellScene extends Phaser.Scene {
   private leave() {
     if (this.leaving) return;
     this.leaving = true; sfx.confirm(); save();
-    this.cameras.main.fadeOut(300, 11, 10, 20);
+    this.cameras.main.fade(300, 11, 10, 20, true); // force: перебивает ещё идущее проявление
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Level', { floor: this.from + 1 }));
   }
 

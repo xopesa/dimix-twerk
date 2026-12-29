@@ -130,7 +130,7 @@ export class Enemy extends Fighter {
       const T = 0.85, g = 1500, vy = (GROUND - 40 - y) / T - (g * T) / 2;
       this.lv.shoot(k, x, y, { vx: (this.facing * dist) / T, vy, g, dmg: d.damage, r: 13 });
     } else if (k === 'hypno') this.lv.shoot(k, x, y + 30, { vx: this.facing * 250, dmg: d.damage, r: 30, life: 3 });
-    else if (k === 'keyboard') this.lv.shoot(k, x, y + 14, { vx: this.facing * 430, dmg: d.damage, r: 20 });
+    else if (k === 'keyboard' || k === 'router') this.lv.shoot(k, x, y + 14, { vx: this.facing * 430, dmg: d.damage, r: 20 });
     else this.lv.shoot(k, x, y + 26, { vx: this.facing * (k === 'coin' ? 640 : 540), dmg: d.damage, r: 12 });
   }
 

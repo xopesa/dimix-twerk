@@ -9,6 +9,9 @@ type G = Phaser.GameObjects.Graphics;
 
 export interface ProjOpts { vx: number; vy?: number; g?: number; dmg: number; r?: number; life?: number; color?: number }
 
+/** Готовые картинки снарядов: ключ, масштаб, вращается ли */
+const ART: Partial<Record<ProjKind, [string, number, boolean]>> = { elephant: ['img_elephants', 1.1, false], tornado: ['img_tornado', 0.8, false], router: ['img_router', 0.8, true] };
+
 const PAINTS = [C.pink, C.cyan, C.gold, C.orange, C.violet];
 
 /** Летящий предмет. Мелкие можно сбить ударом. */
@@ -22,10 +25,13 @@ export class Projectile {
   private t = Math.random() * 3;
   private color: number;
   private hitCd = 0;
+  private img?: Phaser.GameObjects.Image;
 
   constructor(private lv: LevelScene, readonly kind: ProjKind, public x: number, public y: number, o: ProjOpts) {
     this.vx = o.vx; this.vy = o.vy ?? 0; this.g = o.g ?? 0; this.dmg = o.dmg; this.r = o.r ?? 14; this.life = o.life ?? 3.5;
     this.color = o.color ?? PAINTS[Math.floor(Math.random() * PAINTS.length)];
+    const art = ART[kind];
+    if (art && lv.textures.exists(art[0])) this.img = lv.add.image(x, y, art[0]).setScale(art[1]).setDepth(35).setOrigin(0.5, art[2] ? 0.5 : 1);
   }
 
   get breakable() { return !['elephant', 'tornado', 'hypno'].includes(this.kind); }
@@ -55,6 +61,8 @@ export class Projectile {
     }
   }
 
+  dispose() { this.img?.destroy(); }
+
   pop() { this.alive = false; this.lv.fx.hit(this.x, this.y, 0, this.color, false, false); }
 
   private land() {
@@ -69,6 +77,13 @@ export class Projectile {
   draw(g: G) {
     const { x, y, r, t } = this;
     const spin = t * 14, dir = Math.sign(this.vx) || 1;
+    if (this.img) {
+      const [, k, turns] = ART[this.kind]!;
+      if (turns) this.img.setPosition(x, y).setRotation(spin * 0.6);
+      else if (this.kind === 'tornado') this.img.setPosition(x + Math.sin(t * 16) * 6, GROUND + 4).setScale((Math.floor(t * 12) % 2 ? 1 : -1) * k, k);
+      else this.img.setPosition(x, GROUND + 6 - Math.abs(Math.sin(t * 9)) * 10).setScale(dir * k, k);
+      return;
+    }
     const rect = (w: number, h: number, a: number, c: number) => {
       const ca = Math.cos(a), sa = Math.sin(a);
       const pts = [[-w, -h], [w, -h], [w, h], [-w, h]].map(([px, py]) => ({ x: x + px * ca - py * sa, y: y + px * sa + py * ca })) as Phaser.Math.Vector2[];
@@ -81,7 +96,7 @@ export class Projectile {
       case 'bottle': rect(6, 15, spin, 0x2f8a4a); break;
       case 'card': rect(9, 13, spin, C.white); g.fillStyle(C.pink); g.fillCircle(x, y, 4); break;
       case 'coin': g.fillStyle(C.ink); g.fillEllipse(x, y, 25, 25); g.fillStyle(C.gold); g.fillEllipse(x, y, 5 + 14 * Math.abs(Math.cos(spin)), 19); break;
-      case 'keyboard': rect(24, 9, spin * 0.7, 0x2c313d); g.fillStyle(C.cyan); g.fillCircle(x, y, 4); break;
+      case 'keyboard': case 'router': rect(24, 9, spin * 0.7, 0x2c313d); g.fillStyle(C.cyan); g.fillCircle(x, y, 4); break;
       case 'hypno': for (let i = 0; i < 4; i++) { g.lineStyle(4, i % 2 ? C.pink : C.violet, 0.95); g.beginPath(); g.arc(x, y, r * (0.35 + i * 0.24), t * 9 + i, t * 9 + i + 4.4); g.strokePath(); } break;
       case 'paint': g.fillStyle(this.color, 0.4); for (let i = 1; i < 6; i++) g.fillCircle(x - dir * i * 15, y + Math.sin(t * 20 + i) * 4, r * (1 - i * 0.14)); g.fillStyle(C.ink); g.fillCircle(x, y, r + 3); g.fillStyle(this.color); g.fillCircle(x, y, r); g.fillStyle(C.white, 0.7); g.fillCircle(x + 4, y - 5, r * 0.28); break;
       case 'ball': g.fillStyle(C.orange, 0.3); for (let i = 1; i < 5; i++) g.fillCircle(x - dir * i * 12, y - (this.vy * i) / 90, r * (1 - i * 0.16)); g.fillStyle(C.ink); g.fillCircle(x, y, r + 3); g.fillStyle(C.white); g.fillCircle(x, y, r); g.fillStyle(C.ink); g.fillCircle(x, y, r * 0.32); for (let i = 0; i < 5; i++) g.fillCircle(x + Math.cos(spin * 0.5 + i * 1.26) * r * 0.78, y + Math.sin(spin * 0.5 + i * 1.26) * r * 0.78, r * 0.2); break;

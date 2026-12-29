@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { drawRig, poseFor, type Look } from '../art/rig';
 import { C, css, FONT } from '../config/constants';
-import { MOODS, type Mood } from '../utils/assets';
+import { BOSS_MOODS, MOODS, type BossMood, type Mood } from '../utils/assets';
 import { controls } from '../utils/controls';
 import { sfx } from '../utils/sound';
 
@@ -74,13 +74,13 @@ export class ButtonList {
 }
 
 /** Портрет: эмоция из листа emo_<id>, картинка portrait_<id> из манифеста или голова процедурного рига */
-export function portrait(scene: Phaser.Scene, id: string, look: Look, x: number, y: number, size: number, color: number, flip = false, mood: Mood = 'calm') {
+export function portrait(scene: Phaser.Scene, id: string, look: Look, x: number, y: number, size: number, color: number, flip = false, mood: Mood | BossMood = 'calm') {
   const c = scene.add.container(0, 0);
   const bg = scene.add.graphics();
   bg.fillStyle(C.ink); bg.fillRect(x - 5, y - 5, size + 10, size + 10);
   bg.fillGradientStyle(color, color, C.panel, C.panel, 0.75); bg.fillRect(x, y, size, size);
   c.add(bg);
-  if (scene.textures.exists(`emo_${id}`)) c.add(scene.add.image(x, y, `emo_${id}`, MOODS[mood]).setOrigin(0).setDisplaySize(size, size));
+  if (scene.textures.exists(`emo_${id}`)) c.add(scene.add.image(x, y, `emo_${id}`, (id === 'dimix' ? MOODS : BOSS_MOODS as Record<string, number>)[mood as Mood] ?? 0).setOrigin(0).setDisplaySize(size, size));
   else if (scene.textures.exists(`portrait_${id}`)) c.add(scene.add.image(x, y, `portrait_${id}`).setOrigin(0).setDisplaySize(size, size));
   else {
     const g = scene.add.graphics();

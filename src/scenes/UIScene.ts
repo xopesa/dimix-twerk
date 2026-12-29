@@ -92,9 +92,13 @@ export class UIScene extends Phaser.Scene {
     skew(g, 60, 470, 1150, 190, 16, C.ink, 0.95); skewLine(g, 60, 470, 1150, 190, 16, color, 4);
     const px = me ? 90 : 1020;
     d.body = label(this, me ? 290 : 104, 536, '', 25, C.white, 0).setWordWrapWidth(870).setLineSpacing(6);
-    d.box.add([g, portrait(this, me ? 'dimix' : d.boss.id, me ? dimixLook(run.weapon, run.outfit) : d.boss.look, px, 440, 170, color, !me, this.beaten ? 'hurt' : l.mood),
+    const face = portrait(this, me ? 'dimix' : d.boss.id, me ? dimixLook(run.weapon, run.outfit) : d.boss.look, px, 440, 170, color, !me, me && this.beaten ? 'hurt' : l.mood);
+    d.box.add([g, face,
       label(this, me ? 290 : 104, 490, me ? 'ДИМИКС' : d.boss.name, 26, color, 0), d.body,
       label(this, me ? 1180 : 990, 622, touch.active ? 'Нажми, чтобы продолжить' : '[ENTER] / Пропустить', 16, 0xb8b0d0, 0).setOrigin(1, 0)]);
+    // портрет выезжает со своей стороны экрана
+    face.x = me ? -300 : 300;
+    this.tweens.add({ targets: face, x: 0, duration: 260, ease: 'Back.easeOut' });
     sfx.ui();
   }
 

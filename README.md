@@ -1,7 +1,7 @@
 # DIMIX: Путь Тверка
 
 2D beat 'em up в духе *Shank*: советская 8-этажка без лифта, на каждом этаже свои враги и босс.
-TypeScript, Vite, Phaser 3. Димикс, меню и музыка меню — готовые ассеты, остальное пока процедурное.
+TypeScript, Vite, Phaser 3. Персонажи, портреты, меню и часть музыки — готовые ассеты; фоны этажей, лестница, звуки ударов и Пайшанбе в бою — процедурные.
 
 ## Запуск
 
@@ -44,17 +44,20 @@ npm run build    # проверка типов + сборка в dist/
 
 | Раздел | Что это |
 | --- | --- |
-| `images.main_menu` | обложка меню 16:9 |
-| `audio.main_menu` | музыка меню |
+| `images` | обложка меню 16:9, снаряды `elephants`, `tornado`, `router` |
+| `audio` | `main_menu`, `floor_<этаж>` (музыка этажа), `stairwell_1` и `stairwell_2` (чередуются) |
 | `sprites.<id>` | спрайт-лист: `url`, размер кадра, `ground` (линия пола в кадре), `scale`, `anims` |
-| `emotions.<id>` | лист эмоций 6x2, порядок в `src/utils/assets.ts`; эмоция реплики — поле `mood` в `src/config/levels.ts` |
+| `emotions.<id>` | листы эмоций 6x2 Димикса и боссов, порядок в `src/utils/assets.ts`; эмоция реплики — поле `mood` в `src/config/levels.ts` |
 | `portraits.<id>`, `backgrounds.<этаж>` | одиночные картинки |
 
-- Анимация: `[первый кадр, последний кадр, fps, зациклить]`. Обязательна только `idle`.
-- Имена анимаций: `idle`, `run`, `attack_light`, `attack_heavy`, `hurt`, `dead`, `ult_twerk`. Какой кадр на какой фазе удара, задаёт `TIMED` в `src/entities/CharacterView.ts`.
+- Анимация: `[первый кадр, последний кадр, fps, зациклить]` или `{ "frames": [..], "fps": 8, "loop": true }`. Обязательна только `idle`.
+- `lazy` — лист грузится перед своим этажом, `puppet` — малокадровый лист оживляется наклоном и шагом, `boom` — кадр взрыва без персонажа, `chars` — несколько персонажей на одном листе (мобы).
+- Имена анимаций боссов: `idle`, `run`, `dash`, `jump`, `windup`, `aim`, `strike`, `throw`, `fire`, `cast`, `release`, `channel`, `spin`, `slam`, `taunt`, `dizzy`, `launched`, `dead`.
+- У Пайшанбе пока нет своего листа (исходник совпадает с листом Айдо), в бою он рисуется процедурно.
+- Имена анимаций Димикса: `idle`, `run`, `attack_light`, `attack_heavy`, `hurt`, `dead`, `ult_twerk`. Какой кадр на какой фазе удара, задаёт `TIMED` в `src/entities/CharacterView.ts`.
 - `owner` подключает дополнительный лист к тому же персонажу (так сделана ульта Димикса).
 - id боссов: `toha`, `ulahann`, `spicer`, `kazantip`, `baurinho`, `sashka`, `aido`, `payshanbe`.
-- Листы Димикса собирает из исходников в `DMX/` скрипт `python tools/pack_assets.py` (нужен Pillow).
+- Все листы собирает из исходников в `DMX/` скрипт `python tools/pack_assets.py` (нужны Pillow и numpy).
 
 ## Деплой
 

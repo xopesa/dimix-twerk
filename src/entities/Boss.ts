@@ -63,6 +63,7 @@ export class Boss extends Fighter {
   /** Пауза между атаками: держит удобную дистанцию */
   private stroll(dt: number) {
     this.rest -= dt; this.face();
+    if (this.p.dead) { this.anim = 'taunt'; this.vx *= Math.exp(-dt * 9); return; }
     this.highT = this.p.y < this.y - 90 ? this.highT + dt : 0;
     const ideal = ({ toha: 120, ulahann: 380, spicer: 300, kazantip: 340, baurinho: 280, sashka: 260, aido: 260, payshanbe: 120 } as Record<BossId, number>)[this.def.id];
     const want = this.dist > ideal + 50 ? this.facing : this.dist < ideal - 70 ? -this.facing * 0.7 : 0;
@@ -85,7 +86,7 @@ export class Boss extends Fighter {
       case 'kazantip':
         o.push(['cards', 3, () => this.cards()], ['hypno', this.p.invertT > 0 ? 0 : 2, () => this.hypno()], ['trick', near ? 3 : 1.6, () => this.trick()]); if (two) o.push(['rain', 2, () => this.rain('card')]); break;
       case 'baurinho':
-        o.push(['lash', 3.4, () => this.lash(two ? 3 : 2, 430, C.pink)], ['thrust', near ? 1.4 : 0.8, () => this.thrust()], ['effigy', this.lv.enemies.some((e) => e.id === 'effigy') ? 0 : 2, () => this.effigy()]); break;
+        o.push(['lash', 3.4, () => this.lash(two ? 3 : 2, 430, C.pink)], ['thrust', near ? 1.4 : 0.8, () => this.thrust()], ['tornado', two ? 2.2 : 1.4, () => this.tornado()], ['effigy', this.lv.enemies.some((e) => e.id === 'effigy') ? 0 : 2, () => this.effigy()]); break;
       case 'sashka':
         o.push(['dashes', 3.4, () => this.dashes(two ? 5 : 3)], ['coins', 2.4, () => this.coins()]); if (two) o.push(['rain', 1.6, () => this.rain('coin')]); break;
       case 'aido':
@@ -121,7 +122,7 @@ export class Boss extends Fighter {
     for (let i = 0; i < n; i++) {
       this.face();
       yield* this.tele(i ? 0.3 : 0.5, range + 60);
-      this.anim = 'strike'; this.vx = this.facing * 420; sfx.swing();
+      this.anim = 'strike'; this.view.replay(); this.vx = this.facing * 420; sfx.swing();
       this.lv.fx.slash(this.x, this.cy, this.facing, range, i % 2 ? 60 : -90, i % 2 ? -70 : 60, this.def.color, 40);
       this.hitBox(range, this.def.damage);
       yield* wait(0.12); this.vx = 0; yield* wait(0.16);
@@ -135,7 +136,7 @@ export class Boss extends Fighter {
     this.anim = 'dash'; sfx.dash();
     let hit = false;
     for (let t = 0; t < 0.42;) { this.vx = this.facing * 980; if (!hit) hit = this.hitBox(110, this.def.damage * 1.15, { lift: -240, kb: 460 }); if (Math.random() < 0.5) this.view.ghost(this.def.look.glow ?? C.pink); t += yield; }
-    this.anim = 'strike'; this.vx = 0; yield* wait(0.42);
+    this.anim = 'strike'; this.view.replay(); this.vx = 0; yield* wait(0.42);
   }
 
   /** Прыжок на игрока, который сидит на платформе */
@@ -146,22 +147,23 @@ export class Boss extends Fighter {
     yield; yield;
     for (let t = 0; !this.grounded && t < 2;) t += yield;
     this.vx = 0; this.anim = 'slam'; sfx.heavy(); this.lv.shake(0.012, 200);
-    this.lv.fx.ring(this.x, this.y - 6, 20, 190, this.def.color, 0.35, 18, 0.3);
+    this.lv.fx.ring(this.x, this.y - 6, 20, 190, this.def.color, 0.35, 18, 0.3); this.view.burst(this.x, this.y);
     this.hitBox(170, this.def.damage, { lift: -320 }, true);
     yield* wait(0.5);
   }
 
-  // ---------- 1. Мастер Тоха ----------
+  // ---------- 1. Мастер Тоха / 5. Бауриньо: торнадо ----------
   private *tornado(): Act {
     yield* this.tele(0.8, 260, 'cast');
     this.armor = true; this.anim = 'spin'; this.face();
+    const toha = this.def.id === 'toha';
     let dir = this.facing as number, fx = 0, coal = 0.4;
     for (let t = 0; t < (this.phase === 2 ? 4 : 3.2);) {
       const dt = yield; t += dt; fx -= dt; coal -= dt;
       if (this.x <= this.lv.minX + this.hw + 4) dir = 1; if (this.x >= this.lv.maxX - this.hw - 4) dir = -1;
       this.vx = dir * 470; this.facing = dir as Dir;
-      if (fx <= 0) { fx = 0.1; sfx.wind(); this.lv.fx.ring(this.x, this.y - rnd(20, 170), 60, 110, Math.random() < 0.5 ? C.pink : C.orange, 0.26, 12, 0.22); }
-      if (this.phase === 2 && coal <= 0) { coal = 0.55; this.lv.shoot('coal', this.x, this.y - 150, { vx: rnd(-420, 420), vy: -620, g: 1500, dmg: 7, r: 13 }); }
+      if (fx <= 0) { fx = 0.1; sfx.wind(); this.lv.fx.ring(this.x, this.y - rnd(20, 170), 60, 110, Math.random() < 0.5 ? C.pink : toha ? C.orange : C.cyan, 0.26, 12, 0.22); }
+      if (toha && this.phase === 2 && coal <= 0) { coal = 0.55; this.lv.shoot('coal', this.x, this.y - 150, { vx: rnd(-420, 420), vy: -620, g: 1500, dmg: 7, r: 13 }); }
       this.hitBox(84, this.def.damage, { kb: 480, lift: -330 }, true);
     }
     this.vx = 0; yield* this.dizzy(2.8);
@@ -172,7 +174,7 @@ export class Boss extends Fighter {
     const n = this.phase === 2 ? 5 : 3;
     this.face(); yield* this.tele(0.55, 0, 'aim');
     for (let i = 0; i < n; i++) {
-      this.face(); this.anim = 'aim'; sfx.fire(); this.vx = -this.facing * 130;
+      this.face(); this.anim = 'fire'; this.view.replay(); sfx.fire(); this.vx = -this.facing * 130;
       const y = this.y - (i % 2 ? 128 : 42);
       this.lv.fx.hit(this.x + this.facing * 90, y, 0, C.gold, false, false);
       this.lv.shoot('paint', this.x + this.facing * 90, y, { vx: this.facing * 640, dmg: this.def.damage * 0.8, r: 19 });
@@ -183,6 +185,7 @@ export class Boss extends Fighter {
   private *elephants(): Act {
     yield* this.tele(0.4, 0, 'cast');
     const from = Math.random() < 0.5 ? 1 : -1, n = this.phase === 2 ? 4 : 3;
+    this.anim = 'release'; this.view.burst();
     this.armor = true; sfx.bossIn(); this.lv.fx.text((this.lv.minX + this.lv.maxX) / 2, 250, from > 0 ? 'СТАДО СЛЕВА  >>>' : '<<<  СТАДО СПРАВА', C.gold, 40, 1200);
     this.lv.shake(0.005, 1200);
     yield* wait(1);
@@ -197,7 +200,7 @@ export class Boss extends Fighter {
   // ---------- 3. Спайсер ----------
   private *fan(): Act {
     this.face(); yield* this.tele(0.55, 0, 'aim');
-    this.anim = 'aim'; this.armor = true; this.lv.fx.text(this.x, this.y - 220, 'ВЕТРЯК НА ТРОЕЧКУ!', C.green, 28, 1000);
+    this.anim = 'fire'; this.armor = true; this.lv.fx.text(this.x, this.y - 220, 'ВЕТРЯК НА ТРОЕЧКУ!', C.green, 28, 1000);
     let s = 0, b = 0.6;
     for (let t = 0; t < 2.4;) {
       const dt = yield; t += dt; s -= dt; b -= dt;
@@ -231,7 +234,7 @@ export class Boss extends Fighter {
 
   /** Гипноволна: путает управление, если не пройти её рывком */
   private *hypno(): Act {
-    yield* this.tele(0.85, 0, 'cast'); this.anim = 'cast'; sfx.dizzy();
+    yield* this.tele(0.85, 0, 'cast'); this.anim = 'release'; sfx.dizzy();
     let hit = false; const ox = this.x, oy = this.cy;
     this.lv.fx.ring(ox, oy, 0, 760, C.violet, 1.15, 34, 0.7); this.lv.fx.ring(ox, oy, 0, 660, C.pink, 1.15, 16, 0.7);
     for (let t = 0; t < 1.15;) {
@@ -249,12 +252,12 @@ export class Boss extends Fighter {
     yield* wait(0.45);
     const side = this.p.facing > 0 ? -1 : 1;
     this.x = clamp(this.p.x + side * 110, this.lv.minX + 60, this.lv.maxX - 60);
-    this.view.setAlpha(1); this.armor = false; this.lv.fx.dust(this.x, this.y - 70, C.gold, 22);
+    this.view.setAlpha(1); this.view.burst(this.x); this.armor = false; this.lv.fx.dust(this.x, this.y - 70, C.gold, 22);
     yield* this.combo(this.phase === 2 ? 2 : 1, 150);
   }
 
   private *rain(kind: 'card' | 'coin'): Act {
-    yield* this.tele(0.6, 0, 'cast'); this.anim = 'cast';
+    yield* this.tele(0.6, 0, 'cast'); this.anim = 'channel';
     for (let i = 0; i < 14; i++) {
       const x = i % 3 === 0 ? this.p.x : rnd(this.lv.minX + 40, this.lv.maxX - 40);
       this.lv.shoot(kind, x, 40, { vx: rnd(-30, 30), vy: 180, g: 700, dmg: this.def.damage * 0.6, r: 13 }); if (i % 2) sfx.throwing();
@@ -266,7 +269,7 @@ export class Boss extends Fighter {
   private *lash(n: number, range: number, color: number): Act {
     for (let i = 0; i < n; i++) {
       this.face(); yield* this.tele(i ? 0.36 : 0.6, range + 30);
-      this.anim = 'strike'; const x1 = this.x + this.facing * range;
+      this.anim = 'strike'; this.view.replay(); const x1 = this.x + this.facing * range;
       this.lv.fx.lash(this.x + this.facing * 40, this.cy, x1, GROUND - 24, color); sfx.swing();
       if (this.def.id === 'aido') { sfx.zap(); this.lv.fx.bolt(this.x + this.facing * 40, this.cy, x1, GROUND - 20, C.blue); if (this.phase === 2) this.lv.hazard('shock', clamp(x1, this.lv.minX, this.lv.maxX), 90, 0.5, 8, 0.25); }
       // хлыст бьёт понизу: можно перепрыгнуть
@@ -296,7 +299,7 @@ export class Boss extends Fighter {
       this.anim = 'dash'; sfx.dash(); let hit = false; const dir = this.facing;
       const goal = clamp(this.p.x + dir * 170, this.lv.minX + 40, this.lv.maxX - 40);
       for (let t = 0; t < 0.6 && (goal - this.x) * dir > 0;) { this.vx = dir * 1350; this.view.ghost(C.cyan, 200); if (!hit) hit = this.hitBox(70, this.def.damage, { kb: 300 }, true); t += yield; }
-      this.vx = 0; this.anim = 'strike'; yield* wait(0.12);
+      this.vx = 0; this.anim = 'strike'; this.view.replay(); yield* wait(0.12);
     }
     this.lv.fx.text(this.x, this.y - 190, 'ОДЫШКА…', C.gold, 24, 900);
     yield* this.dizzy(1.7);
@@ -331,11 +334,12 @@ export class Boss extends Fighter {
   }
 
   private *floorShock(): Act {
-    yield* this.tele(0.4, 0, 'cast'); this.anim = 'cast';
+    yield* this.tele(0.4, 0, 'cast'); this.anim = 'channel';
     for (let v = 0; v < 2; v++) {
+      const px = this.p.x;
       this.lv.hazard('shock', this.p.x, 130, 0.45, this.def.damage * 0.8, 0.75);
       for (let i = 0; i < 3; i++) this.lv.hazard('shock', rnd(this.lv.minX + 90, this.lv.maxX - 90), 130, 0.45, this.def.damage * 0.8, 0.75);
-      yield* wait(0.75); sfx.zap(); this.lv.shake(0.006, 160); yield* wait(0.35);
+      yield* wait(0.75); sfx.zap(); this.view.burst(px); this.lv.shake(0.006, 160); yield* wait(0.35);
     }
   }
 

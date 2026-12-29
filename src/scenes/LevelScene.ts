@@ -7,10 +7,12 @@ import { Enemy } from '../entities/Enemy';
 import { Fighter, type Dir, type Hit } from '../entities/Fighter';
 import { Player } from '../entities/Player';
 import { Hazard, Projectile, type HazardKind, type ProjOpts } from '../entities/Projectile';
+import { audioUrls, queueSheets, registerSheets } from '../utils/assets';
 import { controls, touch } from '../utils/controls';
 import { Fx } from '../utils/fx';
 import { sfx } from '../utils/sound';
 import { floorCleared, run } from '../utils/state';
+import { label } from '../ui/widgets';
 import type { UIScene } from './UIScene';
 
 export interface Platform { x: number; y: number; w: number }
@@ -58,7 +60,23 @@ export class LevelScene extends Phaser.Scene {
 
   init(d: { floor?: number }) { this.level = getLevel(d.floor ?? 1); }
 
+  /** Лист босса и его эмоции грузятся перед этажом. Не загрузились — рисуется процедурная фигура */
+  preload() {
+    queueSheets(this, this.level.boss.id);
+    if (!this.load.list.size) return;
+    const t = label(this, W / 2, H / 2, `ЭТАЖ ${this.level.floor}: ЗАГРУЗКА…`, 28, C.pink).setOrigin(0.5);
+    this.load.once('complete', () => t.destroy());
+  }
+
+  /** Музыка этажа: трек из манифеста floor_N, иначе встроенный синтезатор */
+  private tune(bpm: number, hard = false) {
+    const url = audioUrls[`floor_${this.level.floor}`];
+    const synth = () => sfx.music(this.level.key, this.level.bpm + bpm, hard);
+    if (url) sfx.playTrack(url, synth); else synth();
+  }
+
   create() {
+    registerSheets(this);
     const lv = this.level, waves = lv.waves.length;
     Object.assign(this, { enemies: [], boss: null, platforms: [], ui: null, wind: 0, frozen: true, zone: 0, fighting: false, queue: [], spawnT: 0, phase: 'corridor', projs: [], hazards: [], pickups: [], stopT: 0, slowT: 0, clock: 0 });
     this.stats = { time: 0, kills: 0, damage: 0, perfects: 0, deaths: this.lastId === `f${lv.floor}` ? this.stats.deaths : 0 };
@@ -93,7 +111,7 @@ export class LevelScene extends Phaser.Scene {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => { if (this.frozen || p.wasTouch || touch.active) return; controls.press(p.rightButtonDown() ? 'heavy' : 'light'); });
     this.scene.launch('UI');
     this.events.once('shutdown', () => { this.scene.stop('UI'); this.ui = null; });
-    sfx.music(lv.key, lv.bpm);
+    this.tune(0);
   }
 
   /** Вызывает UIScene, когда готова */
@@ -115,7 +133,7 @@ export class LevelScene extends Phaser.Scene {
     this.boss?.update(dt);
     for (const e of [...this.enemies]) e.update(dt);
     this.enemies = this.enemies.filter((e) => { if (e.gone) e.destroy(); return !e.gone; });
-    this.projs.forEach((p) => p.update(dt)); this.projs = this.projs.filter((p) => p.alive);
+    this.projs.forEach((p) => p.update(dt)); this.projs = this.projs.filter((p) => { if (!p.alive) p.dispose(); return p.alive; });
     this.hazards.forEach((h) => h.update(dt)); this.hazards = this.hazards.filter((h) => h.alive);
     this.updatePickups(dt);
     this.flow(dt);
@@ -168,7 +186,7 @@ export class LevelScene extends Phaser.Scene {
     this.ui!.dialog(this.level.boss, () => {
       this.frozen = false; b.active = true;
       this.ui!.banner(this.level.boss.name, this.level.boss.title);
-      sfx.music(this.level.key, this.level.bpm + 14, true);
+      this.tune(14, true);
     });
   }
 
@@ -191,7 +209,7 @@ export class LevelScene extends Phaser.Scene {
     this.time.delayedCall(1700, () => {
       sfx.win();
       if (this.phase === 'won') { this.frozen = true; this.ui?.victory(this.stats, this.player.maxCombo); }
-      else { this.ui?.banner('ЭТАЖ ЗАЧИЩЕН', `Время ${this.stats.time.toFixed(0)} с, комбо x${this.player.maxCombo}`); this.ui?.go(true); this.buildExit(); sfx.music(this.level.key, this.level.bpm - 20); }
+      else { this.ui?.banner('ЭТАЖ ЗАЧИЩЕН', `Время ${this.stats.time.toFixed(0)} с, комбо x${this.player.maxCombo}`); this.ui?.go(true); this.buildExit(); this.tune(-20); }
     });
   }
 
@@ -318,7 +336,7 @@ export class LevelScene extends Phaser.Scene {
     // звёздочки оглушения и полоски HP врагов
     for (const f of this.foes()) {
       const top = f.y - f.h - 22;
-      if (f.dizzyT > 0) for (let i = 0; i < 4; i++) { const a = this.clock * 6 + i * 1.57; g.fillStyle(C.ink).fillCircle(f.x + Math.cos(a) * 34, top + 12 + Math.sin(a) * 9, 7); g.fillStyle(C.gold).fillCircle(f.x + Math.cos(a) * 34, top + 12 + Math.sin(a) * 9, 4.5); }
+      if (f.dizzyT > 0 && !(f instanceof Boss && f.view.hasSprite)) for (let i = 0; i < 4; i++) { const a = this.clock * 6 + i * 1.57; g.fillStyle(C.ink).fillCircle(f.x + Math.cos(a) * 34, top + 12 + Math.sin(a) * 9, 7); g.fillStyle(C.gold).fillCircle(f.x + Math.cos(a) * 34, top + 12 + Math.sin(a) * 9, 4.5); }
       if (f instanceof Boss || f.hp >= f.maxHp) continue;
       g.fillStyle(C.ink).fillRect(f.x - 30, top + 9, 60, 9); g.fillStyle(C.red).fillRect(f.x - 28, top + 11, 56 * Math.max(0, f.hp / f.maxHp), 5);
     }
