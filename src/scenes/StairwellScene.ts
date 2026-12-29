@@ -6,12 +6,12 @@ import { OUTFITS, OUTFIT_IDS, WEAPONS, WEAPON_IDS } from '../config/weapons';
 import { CharacterView } from '../entities/CharacterView';
 import { dimixLook } from '../entities/Player';
 import { label, muteButton, skew, skewLine } from '../ui/widgets';
-import { audioUrls, queueSheets } from '../utils/assets';
+import { audioUrls, queueBackground, queueSheets } from '../utils/assets';
 import { controls, touch } from '../utils/controls';
 import { sfx } from '../utils/sound';
 import { run, save, weaponUnlocked } from '../utils/state';
 
-interface Station { x: number; hint: string; act: () => void }
+interface Station { x: number; y?: number; hint: string; act: () => void }
 
 /** Чекпоинт: газировка (хил), шкафчик (оружие и одежда), дверь на следующий этаж */
 export class StairwellScene extends Phaser.Scene {
@@ -27,6 +27,8 @@ export class StairwellScene extends Phaser.Scene {
   private locker: Phaser.GameObjects.Container | null = null;
   private row = 0;
   private leaving = false;
+  /** нарисованная лестница: площадка у двери, ступеньки вниз, автомат внизу */
+  private art = false;
   private drank = false;
 
   constructor() { super('Stairwell'); }
@@ -36,16 +38,21 @@ export class StairwellScene extends Phaser.Scene {
   create() {
     this.x = 60; this.vx = 0; this.goal = null; this.locker = null; this.row = 0; this.leaving = false; this.drank = false; this.face = 1;
     const next = getLevel(this.from + 1);
-    buildStairwell(this, this.from, next.floor);
+    this.art = buildStairwell(this, this.from, next.floor);
     this.add.image(0, 0, 'screen').setOrigin(0).setDepth(100).setAlpha(0.7);
     this.cameras.main.fadeIn(300, 11, 10, 20);
-    this.stations = [
+    if (this.art) this.x = 130;
+    this.stations = this.art ? [
+      { x: 268, hint: 'F — тайник в почтовых ящиках: оружие и одежда', act: () => this.openLocker() },
+      { x: 1052, y: 560, hint: 'F — выпить газировки (полное HP)', act: () => this.drink() },
+      { x: 1215, y: 560, hint: `F — на ${next.floor} этаж: ${next.name}`, act: () => this.leave() },
+    ] : [
       { x: 225, hint: 'F — выпить газировки (полное HP)', act: () => this.drink() },
       { x: 475, hint: 'F — открыть шкафчик: оружие и одежда', act: () => this.openLocker() },
       { x: 1143, hint: `F — на ${next.floor} этаж: ${next.name}`, act: () => this.leave() },
     ];
-    this.stations.forEach((s) => this.add.zone(s.x, 440, 150, 260).setInteractive({ useHandCursor: true }).on('pointerdown', () => { if (!this.locker) this.goal = s; }));
-    this.hero = new CharacterView(this, 'dimix', dimixLook(run.weapon, run.outfit), undefined, 40);
+    this.stations.forEach((s) => this.add.zone(s.x, s.y ?? 440, 150, 260).setInteractive({ useHandCursor: true }).on('pointerdown', () => { if (!this.locker) this.goal = s; }));
+    this.hero = new CharacterView(this, 'dimix', this.look(), undefined, 40);
     this.hint = label(this, W / 2, 656, '', 24, C.gold).setOrigin(0.5).setDepth(110);
     this.hpText = label(this, 24, 20, '', 20, C.white).setDepth(110);
     label(this, W / 2, 26, `ЧЕКПОИНТ. ДАЛЬШЕ: ${next.boss.name}`, 24, C.pink).setOrigin(0.5, 0).setDepth(110);
@@ -53,15 +60,15 @@ export class StairwellScene extends Phaser.Scene {
     muteButton(this, W - 24, 20);
     sfx.playTrack(audioUrls[`stairwell_${this.from % 2 ? 1 : 2}`], () => sfx.music(-5, 84));
     // пока игрок отдыхает, подгружаем следующего босса
-    queueSheets(this, next.boss.id); this.load.start();
+    queueSheets(this, next.boss.id); queueBackground(this, next.floor); this.load.start();
     save();
   }
 
   private drink() {
     if (this.drank && run.hp >= 1) return;
     this.drank = true; run.hp = 1; sfx.heal();
-    const t = label(this, 225, 300, 'ПШШШ! HP 100%', 26, C.green).setOrigin(0.5).setDepth(110);
-    this.tweens.add({ targets: t, y: 240, alpha: 0, duration: 1300, onComplete: () => t.destroy() });
+    const t = label(this, this.art ? 1052 : 225, this.art ? 380 : 300, 'ПШШШ! HP 100%', 26, C.green).setOrigin(0.5).setDepth(110);
+    this.tweens.add({ targets: t, y: '-=60', alpha: 0, duration: 1300, onComplete: () => t.destroy() });
   }
 
   private leave() {
@@ -75,7 +82,10 @@ export class StairwellScene extends Phaser.Scene {
   private openLocker() { sfx.confirm(); this.row = 0; this.drawLocker(); }
   private closeLocker() { this.locker?.destroy(); this.locker = null; save(); sfx.ui(); }
 
-  private equip() { this.hero.look = dimixLook(run.weapon, run.outfit); }
+  /** На картинке двери и автомат крупнее, чем на этажах, поэтому и герой крупнее */
+  private look() { return { ...dimixLook(run.weapon, run.outfit), scale: this.art ? 1.35 : 1 }; }
+  private equip() { this.hero.look = this.look(); }
+  private floorAt(x: number) { return this.art ? 606 + 84 * Phaser.Math.Clamp((x - 620) / 240, 0, 1) : GROUND; }
 
   private pickCard(row: number, i: number) {
     this.row = row;
@@ -136,6 +146,7 @@ export class StairwellScene extends Phaser.Scene {
       if (controls.pressed('pause')) this.scene.start('Menu');
     }
     this.hpText.setText(`HP ${Math.round(run.hp * 100)}%   ХАЙП ${Math.round(run.hype)}%\n${WEAPONS[run.weapon].name}`);
-    this.hero.update(dt, this.x, GROUND, this.face, Math.abs(this.vx) > 40 && !this.locker ? 'run' : 'idle', 0);
+    const y = this.floorAt(this.x);
+    this.hero.update(dt, this.x, y, this.face, Math.abs(this.vx) > 40 && !this.locker ? 'run' : 'idle', 0, y);
   }
 }

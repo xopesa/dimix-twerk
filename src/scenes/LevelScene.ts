@@ -7,7 +7,7 @@ import { Enemy } from '../entities/Enemy';
 import { Fighter, type Dir, type Hit } from '../entities/Fighter';
 import { Player } from '../entities/Player';
 import { Hazard, Projectile, type HazardKind, type ProjOpts } from '../entities/Projectile';
-import { audioUrls, queueSheets, registerSheets } from '../utils/assets';
+import { audioUrls, queueBackground, queueSheets, registerSheets } from '../utils/assets';
 import { controls, touch } from '../utils/controls';
 import { Fx } from '../utils/fx';
 import { sfx } from '../utils/sound';
@@ -60,9 +60,9 @@ export class LevelScene extends Phaser.Scene {
 
   init(d: { floor?: number }) { this.level = getLevel(d.floor ?? 1); }
 
-  /** Лист босса и его эмоции грузятся перед этажом. Не загрузились — рисуется процедурная фигура */
+  /** Лист босса, его эмоции и фон грузятся перед этажом. Не загрузились — рисуется процедурная фигура */
   preload() {
-    queueSheets(this, this.level.boss.id);
+    queueSheets(this, this.level.boss.id); queueBackground(this, this.level.floor);
     if (!this.load.list.size) return;
     const t = label(this, W / 2, H / 2, `ЭТАЖ ${this.level.floor}: ЗАГРУЗКА…`, 28, C.pink).setOrigin(0.5);
     this.load.once('complete', () => t.destroy());

@@ -212,8 +212,14 @@ export function buildBackground(scene: Phaser.Scene, lv: LevelDef, len: number) 
   }
 }
 
-/** Советская лестничная клетка */
-export function buildStairwell(scene: Phaser.Scene, from: number, to: number) {
+/** Советская лестничная клетка. Возвращает true, если взята готовая картинка (у неё своя расстановка предметов) */
+export function buildStairwell(scene: Phaser.Scene, from: number, to: number): boolean {
+  if (scene.textures.exists('img_stairwell')) {
+    scene.add.image(0, 0, 'img_stairwell').setOrigin(0).setDisplaySize(W, H).setDepth(-100);
+    // номер следующего этажа в надписи «… ЭТАЖ →» на стене
+    scene.add.text(1188, 403, String(to), { fontFamily: FONT, fontSize: '25px', color: '#3a342e' }).setOrigin(0.5).setAngle(-3).setDepth(-99);
+    return true;
+  }
   const key = 'gen_stairs';
   if (scene.textures.exists(key)) scene.textures.remove(key);
   const t = scene.textures.createCanvas(key, W, H)!;
@@ -247,6 +253,7 @@ export function buildStairwell(scene: Phaser.Scene, from: number, to: number) {
   const v = c.createRadialGradient(W / 2, 330, 260, W / 2, 330, 820); v.addColorStop(0, 'rgba(10,5,30,.1)'); v.addColorStop(1, 'rgba(10,5,30,.8)'); c.fillStyle = v; c.fillRect(0, 0, W, H);
   t.refresh();
   scene.add.image(0, 0, key).setOrigin(0).setDepth(-100);
+  return false;
 }
 
 /** Фон меню: закатный город, октагон и силуэт 8-этажки */

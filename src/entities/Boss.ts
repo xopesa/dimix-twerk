@@ -384,10 +384,14 @@ export class Boss extends Fighter {
     yield* wait(0.3);
   }
 
+  /** Копия чужой ульты: двойники, волны вокруг и залпы мячей */
   private *fakeUlt(): Act {
-    this.lv.fx.text(this.x, this.y - 220, 'ПЛАГИАТ: СМЕРТЕЛЬНЫЙ ТВЕРК', C.cyan, 30, 1400); sfx.ultStart();
+    this.lv.fx.text(this.x, this.y - 220, 'COPYCAT BLITZ!', C.cyan, 30, 1400); sfx.ultStart();
     yield* this.tele(1, 280, 'cast'); this.armor = true; this.anim = 'twerk';
+    this.view.burst(this.x);
     for (let i = 0; i < 6; i++) {
+      this.face();
+      if (i % 2) for (const vy of [-420, -160]) this.lv.shoot('ball', this.x + this.facing * 60, this.y - 70, { vx: this.facing * 640, vy, g: 1100, dmg: this.def.damage * 0.5, r: 18, life: 1.6 });
       this.lv.fx.ring(this.x, this.y - 60, 30, 270, C.blue, 0.4, 24, 0.72); sfx.ultPulse(); this.lv.shake(0.008, 160); this.view.ghost(C.blue, 300);
       this.hitBox(255, this.def.damage * 0.8, { kb: 520, lift: -260 }, true);
       yield* wait(0.3);

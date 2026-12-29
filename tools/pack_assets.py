@@ -3,12 +3,11 @@
 Кадры на исходниках стоят неровно и с подписями, поэтому режем по координатам
 (в пикселях превью 1500x844) и ставим в ровную сетку: ось тела по центру ячейки, пол на y = GROUND.
 """
-import hashlib
 import shutil
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC, OUT = ROOT / 'DMX', ROOT / 'public' / 'assets'
@@ -109,8 +108,13 @@ BOSSES = {
         (409, (290, 613, 965, 1243), (175, 415, 730, 1055, 1345)),
         (636, (306, 590, 900, 1255), (172, 445, 750, 1075, 1340)),
         (823, (415, 695, 1010), (315, 565, 860, 1155))]),
+    'paishanbe': ('11. Пайшанбе спрайт', [
+        (213, (305, 565, 855, 1135), (165, 440, 725, 1015, 1300)),
+        (418, (275, 603, 902, 1255), (165, 395, 715, 1030, 1350)),
+        (636, (278, 584, 976, 1262), (152, 430, 735, 1100, 1375)),
+        (822, (400, 700, 1022), (298, 540, 870, 1165))]),
 }
-# Пайшанбе: пока '11. Пайшанбе спрайт' совпадает с листом Айдо, он пропускается. Для нового листа добавьте сюда разметку
+CLONE = (0, 2, 5, 7, 16)  # из этих кадров Пайшанбе делаются голограммы CTRL+V (кадры 20-24)
 BANDS = (0, 222, 426, 645, 844)
 LOW_BAND = {'sashka': 630}  # у Сашки кепка в нижнем ряду начинается выше
 
@@ -204,6 +208,8 @@ def cut(im, cells):
 
 def stand(sheet, frame, n, cols, cw, ch, ground, ax, floor, scale):
     """Ставит кадр в ячейку n: ось тела по центру, пол на ground"""
+    if not frame.getbbox():
+        return
     x0, y0, x1, y1 = frame.getbbox()
     part = frame.crop((x0, y0, x1, y1))
     part = part.resize((max(1, round(part.width * scale)), max(1, round(part.height * scale))), Image.LANCZOS)
@@ -220,6 +226,56 @@ def save(sheet, name):
     sheet.quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.FLOYDSTEINBERG).save(OUT / name, optimize=True)
 
 
+def hologram(im):
+    """Цифровой двойник: яркость -> синий градиент, вокруг голубое свечение"""
+    a = np.asarray(im).astype(np.float32)
+    lum = np.clip((a[..., :3] @ np.array([.3, .59, .11], np.float32)) / 200, 0, 1)[..., None] ** 0.6
+    rgb = np.array([8, 60, 130]) * (1 - lum) + np.array([175, 250, 255]) * lum
+    body = Image.fromarray(np.dstack([rgb, a[..., 3] * 0.92]).astype(np.uint8), 'RGBA')
+    halo = im.getchannel('A').filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(7))
+    out = Image.new('RGBA', im.size, (0, 229, 255, 0)); out.putalpha(halo)
+    out.alpha_composite(body)
+    return out
+
+
+def stairwell():
+    im = Image.open(SRC / 'stairwell.jpeg').convert('RGB')
+    # стираем цифру в надписи «8 ЭТАЖ»: номер следующего этажа пишет игра
+    x0, y0, x1, y1 = (round(v * K) for v in (1386.4, 458.5, 1398.4, 486.5))
+    w = x1 - x0
+    patch = im.crop((x0 - w, y0, x0, y1)).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    mask = Image.new('L', patch.size, 0); mask.paste(255, (2, 3, w - 1, patch.height - 3))
+    im.paste(patch, (x0, y0), mask.filter(ImageFilter.GaussianBlur(1.2)))
+    im.resize((1280, 720), Image.LANCZOS).save(OUT / 'images/stairwell.png', optimize=True)
+
+
+# ---------- фоны этажей ----------
+# верх и низ комнат на levels-sheet (превью 1500x844). Берём центральную и правую комнаты: в левой подписи
+ROOMS = [(55, 142.5), (154, 241.5), (252, 339.5), (350, 437.5), (448.5, 536), (547, 634.5), (645.5, 733), (743.5, 831)]
+
+
+def floor_bg(n):
+    im = Image.open(SRC / 'levels-sheet.jpeg').convert('RGB')
+    y0, y1 = ROOMS[n - 1]
+    # пиксель текстуры = 2 игровых: этаж 5120x720 (крыша 1600x720), пол комнаты на y = 628
+    scale, W2, H2, bottom = 5.3 / 2, 800 if n == 8 else 2560, 360, 314
+    parts = [(750 - 400 / scale, 750 + 400 / scale)] if n == 8 else [(374, 1126), (1136, 1136 + 2560 / scale - 752)]
+    h = round((y1 - y0) * scale)
+    out = Image.new('RGB', (W2, H2)); x = 0
+    for a, b in parts:
+        w = round((b - a) * scale)
+        out.paste(crop(im, a, y0, b, y1).resize((w, h), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.6, 80, 2)), (x, bottom - h)); x += w
+    a = np.asarray(out).astype(np.float32).copy()
+    top = bottom - h
+    # потолок уходит в темноту, пол отражается вниз и темнеет
+    ceil = np.asarray(Image.fromarray(a[top + 1:top + 2].astype(np.uint8)).filter(ImageFilter.GaussianBlur(6))).astype(np.float32)
+    a[:top] = ceil * np.linspace(0.25, 0.95, top)[:, None, None]
+    m = H2 - bottom
+    strip = np.asarray(Image.fromarray(a[bottom - 14:bottom - 1].astype(np.uint8)[::-1]).resize((W2, m), Image.BICUBIC).filter(ImageFilter.GaussianBlur(7))).astype(np.float32)
+    a[bottom - 1:] = np.concatenate([strip[:1], strip]) * np.linspace(1, 0.3, m + 1)[:, None, None]
+    Image.fromarray(np.clip(a * 0.88, 0, 255).astype(np.uint8)).save(OUT / f'backgrounds/floor-{n}.jpeg', quality=88, optimize=True, progressive=True)
+
+
 def boss(name):
     src, rows = BOSSES[name]
     f = next(SRC.glob(src + '.*'))
@@ -232,8 +288,15 @@ def boss(name):
         for c, ax in enumerate(axes):
             cells.append((xs[c], bands[r], xs[c + 1], bands[r + 1])); pos.append((ax, floor))
     cw, ch, ground, scale = 600, 304, 272, 0.6
-    sheet = Image.new('RGBA', (cw * 5, ch * 4))
     frames = cut(im, cells)
+    if name == 'paishanbe':
+        for n in CLONE:
+            f = frames[n]
+            if n == 7:  # мяч у двойника не нужен: режем по носку бутсы
+                a = np.asarray(f).copy(); a[:, round(834 * K):] = 0; f = Image.fromarray(a, 'RGBA')
+            frames.append(hologram(f)); pos.append(pos[n])
+        frames.insert(19, Image.new('RGBA', im.size, (0, 0, 0, 0))); pos.insert(19, (750, 822))
+    sheet = Image.new('RGBA', (cw * 5, ch * -(-len(frames) // 5)))
     for i, fr in enumerate(frames):
         stand(sheet, fr, i, 5, cw, ch, ground, *pos[i], scale)
     save(sheet, f'sprites/{name}-sheet.png')
@@ -308,10 +371,7 @@ def run_job(job):
 
 
 def main():
-    md5 = lambda n: hashlib.md5((SRC / n).read_bytes()).hexdigest()
-    if md5('11. Пайшанбе спрайт.png') == md5('10.Айдо спрайт.png'):
-        print('ВНИМАНИЕ: лист Пайшанбе совпадает с листом Айдо, пропускаю')
-    jobs = [('dimix', ()), ('enemies', ()), ('music', ())] + [('boss', (n,)) for n in BOSSES] + [('emotions', (n,)) for n in EMOTIONS]
+    jobs = [('dimix', ()), ('enemies', ()), ('music', ()), ('stairwell', ())] + [('floor_bg', (n,)) for n in range(1, 9)] + [('boss', (n,)) for n in BOSSES] + [('emotions', (n,)) for n in EMOTIONS]
     with ProcessPoolExecutor(4) as ex:
         list(ex.map(run_job, jobs))
 

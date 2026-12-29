@@ -55,6 +55,12 @@ export function queueSheets(scene: Phaser.Scene, id?: string) {
   for (const [key, d] of Object.entries(manifest.emotions ?? {})) if (want(key, d) && !scene.textures.exists(`emo_${key}`)) scene.load.spritesheet(`emo_${key}`, assetUrl(d.url), { frameWidth: d.frameWidth, frameHeight: d.frameHeight });
 }
 
+/** Ставит в очередь фон этажа */
+export function queueBackground(scene: Phaser.Scene, floor: number) {
+  const url = manifest.backgrounds?.[floor];
+  if (url && !scene.textures.exists(`bg_${floor}`)) scene.load.image(`bg_${floor}`, assetUrl(url));
+}
+
 /** Создаёт анимации для всех листов, которые уже загрузились */
 export function registerSheets(scene: Phaser.Scene) {
   for (const [key, d] of Object.entries(manifest.sprites ?? {})) {

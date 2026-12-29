@@ -21,7 +21,6 @@ export class BootScene extends Phaser.Scene {
     for (const [id, u] of Object.entries(m.audio ?? {})) audioUrls[id] = assetUrl(u);
     queueSheets(this);
     for (const [id, u] of Object.entries(m.portraits ?? {})) this.load.image(`portrait_${id}`, assetUrl(u));
-    for (const [id, u] of Object.entries(m.backgrounds ?? {})) this.load.image(`bg_${id}`, assetUrl(u));
 
     const t = label(this, W / 2, H / 2, 'ЗАГРУЗКА 0%', 28, C.pink).setOrigin(0.5);
     this.load.on(Phaser.Loader.Events.PROGRESS, (v: number) => t.setText(`ЗАГРУЗКА ${Math.round(v * 100)}%`));
