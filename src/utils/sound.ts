@@ -9,6 +9,8 @@ class Sound {
   private timer = 0;
   private step = 0;
   private next = 0;
+  /** музыка из файла; играет через общий master, поэтому Mute действует и на неё */
+  private track?: { url: string; el: HTMLAudioElement; wired: boolean; fallback: () => void };
   private song = { root: 55, bpm: 118, hard: false };
   muted = false;
 
@@ -20,6 +22,7 @@ class Sound {
     document.addEventListener('visibilitychange', () => {
       if (!this.ctx) return;
       void (document.hidden ? this.ctx.suspend() : this.ctx.resume());
+      if (document.hidden) this.track?.el.pause(); else this.startTrack();
     });
   }
 
@@ -39,6 +42,7 @@ class Sound {
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     if (this.ctx.state === 'suspended' && !document.hidden) void this.ctx.resume();
+    this.startTrack();
   }
 
   toggleMute() {
@@ -106,15 +110,42 @@ class Sound {
   win() { [392, 523, 659, 784, 1046].forEach((f, i) => this.tone('square', f, f, 0.24, 0.16, i * 0.12)); }
   lose() { [330, 277, 220, 147].forEach((f, i) => this.tone('sawtooth', f, f * 0.92, 0.34, 0.2, i * 0.2)); }
 
+  // --- музыка из файла ---
+  /** Зацикленный трек. До первого жеста ждёт; если файл недоступен, вызывает fallback */
+  playTrack(url: string | undefined, fallback: () => void) {
+    if (this.track && this.track.url === url) { this.startTrack(); return; }
+    this.stopMusic();
+    if (!url) { fallback(); return; }
+    const el = new Audio(url);
+    el.loop = true; el.preload = 'auto';
+    const track = (this.track = { url, el, wired: false, fallback });
+    el.addEventListener('error', () => { if (this.track === track) { this.track = undefined; fallback(); } });
+    this.startTrack();
+  }
+
+  private startTrack() {
+    const t = this.track;
+    if (!t || !this.ctx || document.hidden) return;
+    if (!t.wired) {
+      t.wired = true;
+      const g = this.ctx.createGain(); g.gain.value = 0.75;
+      this.ctx.createMediaElementSource(t.el).connect(g).connect(this.master);
+    }
+    if (t.el.paused) t.el.play().catch(() => { /* повторим при следующем жесте */ });
+  }
+
   // --- музыка: 16-шаговый секвенсор ---
   music(key: number, bpm: number, hard = false) {
+    this.dropTrack();
     this.song = { root: 55 * Math.pow(2, key / 12), bpm, hard };
     if (this.timer) return;
     this.next = 0;
     this.timer = window.setInterval(() => this.tick(), 40);
   }
 
-  stopMusic() { clearInterval(this.timer); this.timer = 0; }
+  stopMusic() { clearInterval(this.timer); this.timer = 0; this.dropTrack(); }
+
+  private dropTrack() { const t = this.track; this.track = undefined; t?.el.pause(); }
 
   private tick() {
     if (!this.ctx || this.ctx.state !== 'running' || this.muted) return;

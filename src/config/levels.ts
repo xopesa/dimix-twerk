@@ -1,4 +1,5 @@
 import type { Look } from '../art/rig';
+import type { Mood } from '../utils/assets';
 
 export type EnemyAI =
   | 'melee' // подошёл — ударил
@@ -31,7 +32,8 @@ export interface EnemyDef {
 
 export type BossId = 'toha' | 'ulahann' | 'spicer' | 'kazantip' | 'baurinho' | 'sashka' | 'aido' | 'payshanbe';
 
-export interface DialogLine { who: 'dimix' | 'boss'; text: string }
+/** mood — портрет Димикса из листа эмоций */
+export interface DialogLine { who: 'dimix' | 'boss'; text: string; mood?: Mood }
 
 export interface BossDef {
   id: BossId;
@@ -90,7 +92,7 @@ export const LEVELS: LevelDef[] = [
       look: { skin: SKIN, hair: 0x18181a, top: 0x18181a, pants: 0x18181a, body: 'tutu', head: 'hair', weapon: 'skewer', bulk: 1.75, scale: 1.3, beard: true, accent: 0xff2288, glow: 0xff6600 },
       lines: [
         { who: 'boss', text: 'Это ты съел мою шаурму, Димикс? Сейчас я станцую на твоих костях!' },
-        { who: 'dimix', text: 'В пачке ты похож на зефир. А зефир я жарю на открытом огне.' },
+        { who: 'dimix', mood: 'smirk', text: 'В пачке ты похож на зефир. А зефир я жарю на открытом огне.' },
       ],
       outro: 'Шашлык… пережарен…',
     },
@@ -113,7 +115,7 @@ export const LEVELS: LevelDef[] = [
       look: { skin: 0xd09a70, hair: 0x15100f, top: 0xfff5e6, pants: 0xfff5e6, body: 'kurta', head: 'hair', weapon: 'cannon', bulk: 1.1, scale: 1.25, beard: true, accent: 0xc83232, glow: 0xff0099 },
       lines: [
         { who: 'boss', text: 'Твой серый пиджак оскорбляет праздник! Сейчас я тебя раскрашу.' },
-        { who: 'dimix', text: 'Химчистку оплачивает проигравший. Готовь кошелёк.' },
+        { who: 'dimix', mood: 'calm', text: 'Химчистку оплачивает проигравший. Готовь кошелёк.' },
       ],
       outro: 'Слоны… домой…',
     },
@@ -136,7 +138,7 @@ export const LEVELS: LevelDef[] = [
       look: { skin: SKIN, hair: 0x15131a, top: 0x1b1c22, pants: 0x1b1c22, body: 'suit', head: 'hair', weapon: 'fan', scale: 1.25, accent: 0x39ff14, glow: 0x39ff14 },
       lines: [
         { who: 'boss', text: 'Тут душно? Сейчас проветрим. Вместе с тобой, прямо в окно!' },
-        { who: 'dimix', text: 'Меня увольняли и посильнее. Включай на троечку.' },
+        { who: 'dimix', mood: 'smirk', text: 'Меня увольняли и посильнее. Включай на троечку.' },
       ],
       outro: 'Кто… выдернул… вилку…',
     },
@@ -159,7 +161,7 @@ export const LEVELS: LevelDef[] = [
       look: { skin: SKIN, hair: 0x15131a, top: 0x1a1b22, pants: 0x1a1b22, body: 'coat', head: 'fedora', weapon: 'cards', scale: 1.25, beard: true, accent: 0xff0099, glow: 0xffd700 },
       lines: [
         { who: 'boss', text: 'Следи за картой, Димикс. Где лево? Где право? Где твоё здоровье?' },
-        { who: 'dimix', text: 'Ставлю всё на то, что ты сейчас ляжешь.' },
+        { who: 'dimix', mood: 'threat', text: 'Ставлю всё на то, что ты сейчас ляжешь.' },
       ],
       outro: 'Казино… всегда… проигрывает?..',
     },
@@ -182,7 +184,7 @@ export const LEVELS: LevelDef[] = [
       look: { skin: TAN, hair: 0x14100e, top: 0x2b211a, pants: 0x1c1614, body: 'vest', head: 'hair', weapon: 'whip', bulk: 1.15, scale: 1.27, accent: 0xc5a059, glow: 0xff0099 },
       lines: [
         { who: 'boss', text: 'Видишь чучело в галстуке? Угадай, кому больно, когда я его бью.' },
-        { who: 'dimix', text: 'Сходство слабое. Я в жизни гораздо злее.' },
+        { who: 'dimix', mood: 'angry', text: 'Сходство слабое. Я в жизни гораздо злее.' },
       ],
       outro: 'Камча… порвалась…',
     },
@@ -203,7 +205,7 @@ export const LEVELS: LevelDef[] = [
       look: { skin: SKIN, hair: 0x2a1c14, top: 0x4a4a2c, pants: 0x1b1c22, body: 'coat', head: 'cap', weapon: 'none', scale: 1.15, accent: 0x2c5a9a, glow: 0x00ffcc },
       lines: [
         { who: 'boss', text: 'Есть мелочь? А если найду? Ты моргнуть не успеешь!' },
-        { who: 'dimix', text: 'Сдачу оставь себе. На пластырь.' },
+        { who: 'dimix', mood: 'laugh', text: 'Сдачу оставь себе. На пластырь.' },
       ],
       outro: 'Подышать… дай…',
     },
@@ -226,7 +228,7 @@ export const LEVELS: LevelDef[] = [
       look: { skin: SKIN, hair: 0x1c1614, top: 0x3a3d2d, pants: 0x14151c, body: 'coat', head: 'hair', weapon: 'lan', scale: 1.25, accent: 0x0099ff, glow: 0x00ffcc },
       lines: [
         { who: 'boss', text: 'Я пробовал выключить тебя и включить. Остался только первый шаг.' },
-        { who: 'dimix', text: 'Заявка принята. Срок исполнения: сейчас.' },
+        { who: 'dimix', mood: 'shout', text: 'Заявка принята. Срок исполнения: сейчас.' },
       ],
       outro: 'Соединение… потеряно…',
     },
@@ -245,7 +247,7 @@ export const LEVELS: LevelDef[] = [
       look: { skin: 0xd4a373, hair: 0x2a1c14, top: 0x1e1f24, pants: 0x1e1f24, body: 'jersey', head: 'bald', weapon: 'none', scale: 1.22, beard: true, accent: 0xd4a373, glow: 0x00e5ff },
       lines: [
         { who: 'boss', text: 'Зачем учиться самому? CTRL+C. CTRL+V. Теперь твой стиль мой.' },
-        { who: 'dimix', text: 'Ты и в футболе всё копировал. Гола так и не забил.' },
+        { who: 'dimix', mood: 'smirk', text: 'Ты и в футболе всё копировал. Гола так и не забил.' },
         { who: 'boss', text: 'Ой, всё! Свисток!' },
       ],
       outro: 'CTRL+Z… CTRL+Z…',

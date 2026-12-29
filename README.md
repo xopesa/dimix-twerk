@@ -1,7 +1,7 @@
 # DIMIX: Путь Тверка
 
 2D beat 'em up в духе *Shank*: советская 8-этажка без лифта, на каждом этаже свои враги и босс.
-TypeScript, Vite, Phaser 3. Весь звук и вся графика пока процедурные.
+TypeScript, Vite, Phaser 3. Димикс, меню и музыка меню — готовые ассеты, остальное пока процедурное.
 
 ## Запуск
 
@@ -38,27 +38,23 @@ npm run build    # проверка типов + сборка в dist/
 - `src/art/` — процедурные персонажи и фоны
 - `src/utils/` — звук, ввод, эффекты, сохранение
 
-## Как подставить свой арт
+## Арт и музыка
 
-Положи файлы в `public/assets/` и опиши их в `public/assets/manifest.json`. Чего в манифесте нет, то рисуется процедурно.
+Всё описано в `public/assets/manifest.json`. Чего в нём нет или что не загрузилось, то рисуется процедурно, а вместо трека играет встроенный синтезатор.
 
-```json
-{
-  "sprites": {
-    "dimix": {
-      "url": "sprites/dimix.png", "frameWidth": 256, "frameHeight": 256,
-      "anims": { "idle": [0, 3, 6, true], "run": [4, 11, 14, true], "attack": [12, 15, 18], "hurt": [16, 16, 1], "dizzy": [17, 18, 4, true], "dead": [19, 19, 1], "ult": [20, 24, 14, true] }
-    }
-  },
-  "portraits": { "dimix": "portraits/dimix.png", "toha": "portraits/toha.png" },
-  "backgrounds": { "1": "backgrounds/floor1.png" }
-}
-```
+| Раздел | Что это |
+| --- | --- |
+| `images.main_menu` | обложка меню 16:9 |
+| `audio.main_menu` | музыка меню |
+| `sprites.<id>` | спрайт-лист: `url`, размер кадра, `ground` (линия пола в кадре), `scale`, `anims` |
+| `emotions.<id>` | лист эмоций 6x2, порядок в `src/utils/assets.ts`; эмоция реплики — поле `mood` в `src/config/levels.ts` |
+| `portraits.<id>`, `backgrounds.<этаж>` | одиночные картинки |
 
 - Анимация: `[первый кадр, последний кадр, fps, зациклить]`. Обязательна только `idle`.
-- Кадры: ровная сетка, прозрачный фон, вид сбоку, взгляд вправо, ступни у нижнего края, рост около 150 px (боссы около 190 px).
-- id боссов: `toha`, `ulahann`, `spicer`, `kazantip`, `baurinho`, `sashka`, `aido`, `payshanbe`. id врагов — в `src/config/levels.ts`.
-- Фон этажа: высота 720 px, повторяется по горизонтали, линия пола на y = 604.
+- Имена анимаций: `idle`, `run`, `attack_light`, `attack_heavy`, `hurt`, `dead`, `ult_twerk`. Какой кадр на какой фазе удара, задаёт `TIMED` в `src/entities/CharacterView.ts`.
+- `owner` подключает дополнительный лист к тому же персонажу (так сделана ульта Димикса).
+- id боссов: `toha`, `ulahann`, `spicer`, `kazantip`, `baurinho`, `sashka`, `aido`, `payshanbe`.
+- Листы Димикса собирает из исходников в `DMX/` скрипт `python tools/pack_assets.py` (нужен Pillow).
 
 ## Деплой
 

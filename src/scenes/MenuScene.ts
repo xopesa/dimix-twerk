@@ -5,6 +5,7 @@ import { LEVELS } from '../config/levels';
 import { CharacterView } from '../entities/CharacterView';
 import { dimixLook } from '../entities/Player';
 import { ButtonList, label, muteButton } from '../ui/widgets';
+import { audioUrls } from '../utils/assets';
 import { controls, touch } from '../utils/controls';
 import { sfx } from '../utils/sound';
 import { newRun, run } from '../utils/state';
@@ -24,7 +25,9 @@ const HELP: [string, string][] = [
 
 export class MenuScene extends Phaser.Scene {
   private list?: ButtonList;
-  private hero!: CharacterView;
+  private hero: CharacterView | null = null;
+  /** есть ли готовая обложка: на ней уже нарисованы логотип и Димикс */
+  private art = false;
   private panel: Phaser.GameObjects.GameObject[] = [];
   private pose = 0;
 
@@ -32,6 +35,23 @@ export class MenuScene extends Phaser.Scene {
 
   create() {
     this.panel = []; this.pose = 0;
+    this.art = this.textures.exists('img_main_menu');
+    if (this.art) this.buildCover(); else this.buildProcedural();
+    label(this, 310, H - 36, 'Enter — выбрать, стрелки — перемещение', 15, 0xb8b0d0, 4).setDepth(20).setVisible(!touch.active);
+    muteButton(this, W - 24, 20);
+    this.main();
+    sfx.playTrack(audioUrls.main_menu, () => sfx.music(0, 112));
+  }
+
+  private buildCover() {
+    this.hero = null;
+    this.add.image(W / 2, H / 2, 'img_main_menu').setDisplaySize(W, H).setDepth(-100);
+    // лёгкое затемнение слева под кнопки
+    this.add.graphics().setDepth(-90).fillGradientStyle(0x05040a, 0x05040a, 0x05040a, 0x05040a, 0, 0, 0.8, 0).fillRect(0, 300, 640, H - 300);
+  }
+
+  /** Запасной вариант, если обложка не загрузилась */
+  private buildProcedural() {
     buildMenuBackground(this);
     this.add.image(0, 0, 'screen').setOrigin(0).setDepth(100);
     const g1 = this.add.image(900, 560, 'glow').setScale(5, 1.4).setTint(C.pink).setBlendMode('ADD').setAlpha(0.6);
@@ -47,10 +67,6 @@ export class MenuScene extends Phaser.Scene {
     const grad = t1.context.createLinearGradient(0, 0, 0, t1.height); grad.addColorStop(0.2, '#fff3b0'); grad.addColorStop(0.55, '#ffb020'); grad.addColorStop(0.8, '#ff2a78'); t1.setFill(grad);
     title('ПУТЬ ТВЕРКА', 214, 54, css(C.cyan), '#0b0a14');
     label(this, 70, 40, 'ИНДИ-АРКАДА  •  18+  •  8 ЭТАЖЕЙ БЕЗ ЛИФТА', 17, C.gold).setDepth(20);
-    label(this, 70, H - 40, 'Enter — выбрать, стрелки — перемещение', 15, 0xb8b0d0, 4).setDepth(20).setVisible(!touch.active);
-    muteButton(this, W - 24, 20);
-    this.main();
-    sfx.music(0, 112);
   }
 
   private show(list: ButtonList) { this.list?.destroy(); this.panel.forEach((o) => o.destroy()); this.panel = []; this.list = list; }
@@ -68,7 +84,7 @@ export class MenuScene extends Phaser.Scene {
       { text: 'НАЧАТЬ ИГРУ', cb: () => this.go(1) },
       { text: 'ВЫБОР ЭТАЖА', cb: () => this.floors() },
       { text: 'УПРАВЛЕНИЕ', cb: () => this.help() },
-    ], 72, 336, 360, 60, 1, 18, 26, 20));
+    ], 72, 362, 360, 60, 1, 18, 26, 20));
   }
 
   private back(y: number) { return { text: '< НАЗАД', cb: () => this.main(), y }; }
@@ -77,15 +93,15 @@ export class MenuScene extends Phaser.Scene {
     this.show(new ButtonList(this, [
       ...LEVELS.map((l) => ({ text: l.floor <= run.unlocked ? `${l.floor}. ${l.name}` : `${l.floor}. ЗАКРЫТО`, enabled: l.floor <= run.unlocked, cb: () => this.go(l.floor) })),
       this.back(0),
-    ], 72, 316, 350, 50, 2, 12, 17, 20));
+    ], 72, 340, 350, 50, 2, 12, 17, 20));
   }
 
   private help() {
-    this.show(new ButtonList(this, [this.back(0)], 72, 646, 200, 46, 1, 10, 20, 32));
+    this.show(new ButtonList(this, [this.back(0)], 72, 660, 200, 44, 1, 10, 20, 32));
     const g = this.add.graphics().setDepth(30);
-    g.fillStyle(C.ink, 0.93).fillRect(56, 292, 800, 344); g.lineStyle(3, C.cyan).strokeRect(56, 292, 800, 344);
+    g.fillStyle(C.ink, 0.93).fillRect(56, 328, 800, 322); g.lineStyle(3, C.cyan).strokeRect(56, 328, 800, 322);
     this.panel.push(g);
-    HELP.forEach(([k, d], i) => this.panel.push(label(this, 76, 304 + i * 33, k, 16, C.gold, 0).setDepth(31), label(this, 270, 304 + i * 33, d, 16, C.white, 0).setDepth(31)));
+    HELP.forEach(([k, d], i) => this.panel.push(label(this, 76, 336 + i * 31, k, 16, C.gold, 0).setDepth(31), label(this, 270, 336 + i * 31, d, 16, C.white, 0).setDepth(31)));
   }
 
   update(_t: number, ms: number) {
@@ -93,7 +109,7 @@ export class MenuScene extends Phaser.Scene {
     this.pose += dt;
     const seq = ['idle', 'idle', 'a1', 'a2', 'a3', 'idle', 'cast', 'heavy'];
     const p = (this.pose / 0.55) % seq.length;
-    this.hero.update(dt, 900, 668, -1, seq[Math.floor(p)], p % 1, 668);
+    this.hero?.update(dt, 900, 668, -1, seq[Math.floor(p)], p % 1, 668);
     this.list?.update();
     if (controls.pressed('pause')) this.main();
   }

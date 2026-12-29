@@ -251,13 +251,16 @@ export class Player extends Fighter {
 
   private ult(dt: number, move: number) {
     this.anim = 'twerk';
+    // 5 кадров: разворот, раскачка, выброс, волна, стойка. Выброс совпадает с каждой волной урона
+    this.animK = this.t < 0.18 ? 0 : this.t < 0.35 ? 0.2 : this.t > 2.26 ? 0.8 : this.pulse > 0.15 ? 0.4 : this.pulse > 0.05 ? 0.6 : 0.2;
     this.vx = move * 120;
     if ((this.ghostT -= dt) <= 0) { this.ghostT = 0.07; this.view.ghost(C.pink, 340); }
-    if (this.t > 0.35 && (this.pulse -= dt) <= 0) {
+    if (this.t > 0.35 && this.t < 2.26 && (this.pulse -= dt) <= 0) {
       this.pulse = 0.24;
       this.lv.fx.ring(this.x, this.y - 60, 40, 390, C.pink, 0.5, 30, 0.72);
       this.lv.fx.ring(this.x, this.y - 60, 20, 300, C.cyan, 0.38, 12, 0.72);
-      this.lv.fx.money(this.x, this.y - 50, 5);
+      this.lv.fx.wave(this.x + this.facing * 60, this.y - 74, this.facing, 420);
+      this.lv.fx.money(this.x + this.facing * 70, this.y - 74, 6);
       this.lv.shake(0.013, 220); sfx.ultPulse();
       this.lv.ultPulse(this.x, 370, 15 * this.weapon.damage);
     }

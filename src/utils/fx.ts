@@ -88,6 +88,17 @@ export class Fx {
     });
   }
 
+  /** Розово-бирюзовая волна ульты: дуга летит по направлению удара */
+  wave(x: number, y: number, dir: number, dist: number) {
+    this.shape(0.42, (g, k) => {
+      for (const [lag, color, w] of [[0, C.pink, 20], [0.12, C.cyan, 13], [0.22, C.white, 5]]) {
+        const q = Math.max(0, k - lag), r = 40 + q * 120, cx = x + dir * q * dist;
+        const pts = Array.from({ length: 17 }, (_, i) => { const a = Phaser.Math.DegToRad(-75 + (i * 150) / 16); return new Phaser.Math.Vector2(cx + Math.cos(a) * r * 0.55 * dir, y + Math.sin(a) * r); });
+        g.lineStyle(w * (1 - k) + 1, color, 1 - k); g.strokePoints(pts);
+      }
+    });
+  }
+
   money(x: number, y: number, n: number) { this.bills.emitParticleAt(x, y, n); }
   dust(x: number, y: number, color = 0xb8b0d0, n = 4) { this.puffs.setParticleTint(color); this.puffs.emitParticleAt(x, y, n); }
 

@@ -4,6 +4,7 @@ import type { BossDef } from '../config/levels';
 import { dimixLook } from '../entities/Player';
 import { TouchPad } from '../ui/touch';
 import { ButtonList, label, muteButton, portrait, skew, skewLine } from '../ui/widgets';
+import type { Mood } from '../utils/assets';
 import { controls, touch } from '../utils/controls';
 import { sfx } from '../utils/sound';
 import { run } from '../utils/state';
@@ -24,6 +25,7 @@ export class UIScene extends Phaser.Scene {
   private modal: Phaser.GameObjects.GameObject[] = [];
   private paused = false;
   private goOn = false;
+  private face: { mood: Mood; c: Phaser.GameObjects.Container } | null = null;
 
   constructor() { super('UI'); }
 
@@ -33,7 +35,7 @@ export class UIScene extends Phaser.Scene {
     this.shownHp = this.lv.player.hp / this.lv.player.maxHp;
     this.add.image(0, 0, 'screen').setOrigin(0);
     this.g = this.add.graphics().setDepth(1);
-    portrait(this, 'dimix', dimixLook(run.weapon, run.outfit), 24, 22, 84, C.pink).setDepth(2);
+    this.face = null; this.setFace('calm');
     this.hpT = label(this, 138, 27, '', 17, C.white, 4).setDepth(3);
     this.hypeT = label(this, 134, 62, '', 13, C.white, 4).setDepth(3);
     this.wepT = label(this, 122, 88, this.lv.player.weapon.name, 15, this.lv.player.weapon.color, 4).setDepth(3);
@@ -50,6 +52,14 @@ export class UIScene extends Phaser.Scene {
     this.input.on('pointerdown', () => { if (this.dlg) this.nextLine(); });
     this.lv.attachUI(this);
   }
+
+  /** Портрет в HUD: спокойный, побитый при низком HP, кричащий в ульте */
+  private setFace(mood: Mood) {
+    if (this.face?.mood === mood) return;
+    this.face?.c.destroy();
+    this.face = { mood, c: portrait(this, 'dimix', dimixLook(run.weapon, run.outfit), 24, 22, 84, C.pink, false, mood).setDepth(2) };
+  }
+  private get beaten() { return this.lv.player.hp < this.lv.player.maxHp * 0.35; }
 
   // ---------- вызовы от этажа ----------
   go(on: boolean) { this.goOn = on; }
@@ -82,7 +92,7 @@ export class UIScene extends Phaser.Scene {
     skew(g, 60, 470, 1150, 190, 16, C.ink, 0.95); skewLine(g, 60, 470, 1150, 190, 16, color, 4);
     const px = me ? 90 : 1020;
     d.body = label(this, me ? 290 : 104, 536, '', 25, C.white, 0).setWordWrapWidth(870).setLineSpacing(6);
-    d.box.add([g, portrait(this, me ? 'dimix' : d.boss.id, me ? dimixLook(run.weapon, run.outfit) : d.boss.look, px, 440, 170, color, !me),
+    d.box.add([g, portrait(this, me ? 'dimix' : d.boss.id, me ? dimixLook(run.weapon, run.outfit) : d.boss.look, px, 440, 170, color, !me, this.beaten ? 'hurt' : l.mood),
       label(this, me ? 290 : 104, 490, me ? 'ДИМИКС' : d.boss.name, 26, color, 0), d.body,
       label(this, me ? 1180 : 990, 622, touch.active ? 'Нажми, чтобы продолжить' : '[ENTER] / Пропустить', 16, 0xb8b0d0, 0).setOrigin(1, 0)]);
     sfx.ui();
@@ -137,6 +147,7 @@ export class UIScene extends Phaser.Scene {
     } else if (controls.take('pause')) this.togglePause();
     this.list?.update();
 
+    this.setFace(p.state === 'ult' ? 'shout' : this.beaten ? 'hurt' : 'calm');
     const g = this.g.clear();
     const hp = p.hp / p.maxHp; this.shownHp = lerp(this.shownHp, hp, 1 - Math.exp(-dt * 4));
     skew(g, 116, 24, 350, 28, 10, C.ink, 0.92); skew(g, 120, 28, 340 * Math.max(0, this.shownHp), 20, 7, C.white);
