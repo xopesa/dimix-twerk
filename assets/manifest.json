@@ -1,0 +1,272 @@
+{
+  "images": {
+    "main_menu": "images/main-menu.jpeg",
+    "elephants": "sprites/elephants.png",
+    "tornado": "sprites/tornado.png",
+    "router": "sprites/router.png",
+    "stairwell": "images/stairwell.png",
+    "stairwell_rail": "images/stairwell-rail.png"
+  },
+  "audio": {
+    "main_menu": "audio/main-menu.mp3",
+    "floor_1": "audio/floor-1.mp3",
+    "floor_2": "audio/floor-2.mp3",
+    "stairwell_1": "audio/stairwell-1.mp3",
+    "stairwell_2": "audio/stairwell-2.mp3"
+  },
+  "sprites": {
+    "dimix": {
+      "url": "sprites/dimix-sheet.png",
+      "frameWidth": 400,
+      "frameHeight": 256,
+      "ground": 240,
+      "scale": 0.86,
+      "anims": { "idle": [0, 3, 5, true], "run": [5, 9, 13, true], "attack_light": [10, 13, 14], "attack_heavy": [15, 18, 10], "hurt": [20, 22, 10], "dead": [25, 28, 7] }
+    },
+    "dimix_twerk": {
+      "owner": "dimix",
+      "url": "sprites/dimix-twerk.png",
+      "frameWidth": 560,
+      "frameHeight": 256,
+      "ground": 240,
+      "scale": 0.86,
+      "anims": { "ult_twerk": [0, 4, 10] }
+    },
+    "toha": {
+      "url": "sprites/tokha-sheet.png",
+      "lazy": true,
+      "puppet": true,
+      "frameWidth": 600,
+      "frameHeight": 304,
+      "ground": 272,
+      "scale": 0.8,
+      "anims": { "idle": [0, 0, 1], "run": [1, 2, 6, true], "dash": [7, 7, 1], "jump": [3, 3, 1], "fall": [4, 4, 1], "windup": [5, 5, 1], "aim": [6, 6, 1], "cast": [10, 10, 1], "taunt": [14, 14, 1], "dizzy": [15, 15, 1], "launched": [16, 16, 1], "dead": [17, 18, 4], "strike": [8, 9, 7], "slam": [8, 8, 1], "spin": [12, 13, 9, true] }
+    },
+    "ulahann": {
+      "url": "sprites/ulakhann-sheet.png",
+      "lazy": true,
+      "puppet": true,
+      "frameWidth": 600,
+      "frameHeight": 304,
+      "ground": 272,
+      "scale": 0.8,
+      "boom": 13,
+      "anims": { "idle": [0, 0, 1], "run": [1, 2, 6, true], "dash": [3, 3, 1], "jump": [3, 3, 1], "fall": [4, 4, 1], "windup": [14, 14, 1], "aim": [5, 5, 1], "cast": [10, 10, 1], "taunt": [14, 14, 1], "dizzy": [15, 15, 1], "launched": [16, 16, 1], "dead": [17, 18, 4], "strike": [7, 7, 1], "slam": [11, 11, 1], "fire": [6, 8, 8], "release": [11, 11, 1] }
+    },
+    "spicer": {
+      "url": "sprites/spicer-sheet.png",
+      "lazy": true,
+      "puppet": true,
+      "frameWidth": 600,
+      "frameHeight": 304,
+      "ground": 272,
+      "scale": 0.8,
+      "boom": 13,
+      "anims": { "idle": [0, 0, 1], "run": [1, 2, 6, true], "dash": [3, 3, 1], "jump": [3, 3, 1], "fall": [4, 4, 1], "windup": [5, 5, 1], "aim": [5, 5, 1], "cast": [10, 10, 1], "taunt": [14, 14, 1], "dizzy": [15, 15, 1], "launched": [16, 16, 1], "dead": [17, 18, 4], "strike": [8, 8, 1], "throw": [8, 8, 1], "slam": [10, 10, 1], "fire": [6, 7, 7, true] }
+    },
+    "kazantip": {
+      "url": "sprites/kazantip-sheet.png",
+      "lazy": true,
+      "puppet": true,
+      "frameWidth": 600,
+      "frameHeight": 304,
+      "ground": 272,
+      "scale": 0.8,
+      "boom": 13,
+      "anims": { "idle": [0, 0, 1], "run": [1, 2, 6, true], "dash": [3, 3, 1], "jump": [3, 3, 1], "fall": [4, 4, 1], "windup": [5, 5, 1], "aim": [5, 5, 1], "cast": [10, 10, 1], "taunt": [14, 14, 1], "dizzy": [15, 15, 1], "launched": [16, 16, 1], "dead": [17, 18, 4], "strike": [7, 8, 7], "throw": [6, 6, 1], "slam": [8, 8, 1], "release": [12, 12, 1], "channel": [11, 11, 1] }
+    },
+    "baurinho": {
+      "url": "sprites/baurinho-sheet.png",
+      "lazy": true,
+      "puppet": true,
+      "frameWidth": 600,
+      "frameHeight": 304,
+      "ground": 272,
+      "scale": 0.8,
+      "anims": {
+        "idle": [0, 0, 1],
+        "run": [1, 2, 6, true],
+        "dash": [3, 3, 1],
+        "jump": [3, 3, 1],
+        "fall": [4, 4, 1],
+        "windup": [5, 5, 1],
+        "aim": [9, 9, 1],
+        "cast": [10, 10, 1],
+        "taunt": [14, 14, 1],
+        "dizzy": [15, 15, 1],
+        "launched": [16, 16, 1],
+        "dead": [17, 18, 4],
+        "strike": [6, 7, 9],
+        "slam": [13, 13, 1],
+        "spin": { "frames": [11, 12, 12, 12], "fps": 8, "loop": true }
+      }
+    },
+    "sashka": {
+      "url": "sprites/sashka-sheet.png",
+      "lazy": true,
+      "puppet": true,
+      "frameWidth": 600,
+      "frameHeight": 304,
+      "ground": 272,
+      "scale": 0.8,
+      "boom": 13,
+      "anims": {
+        "idle": [0, 0, 1],
+        "run": [1, 2, 6, true],
+        "dash": [6, 6, 1],
+        "jump": [3, 3, 1],
+        "fall": [4, 4, 1],
+        "windup": [9, 9, 1],
+        "aim": [5, 5, 1],
+        "cast": [10, 10, 1],
+        "taunt": [14, 14, 1],
+        "dizzy": [15, 15, 1],
+        "launched": [16, 16, 1],
+        "dead": [17, 18, 4],
+        "strike": [7, 7, 1],
+        "throw": [8, 8, 1],
+        "slam": [7, 7, 1],
+        "channel": { "frames": [11, 12, 12], "fps": 8, "loop": true }
+      }
+    },
+    "aido": {
+      "url": "sprites/aydo-sheet.png",
+      "lazy": true,
+      "puppet": true,
+      "frameWidth": 600,
+      "frameHeight": 304,
+      "ground": 272,
+      "scale": 0.8,
+      "boom": 13,
+      "anims": {
+        "idle": [0, 0, 1],
+        "run": [1, 2, 6, true],
+        "dash": [3, 3, 1],
+        "jump": [3, 3, 1],
+        "fall": [4, 4, 1],
+        "windup": [5, 5, 1],
+        "aim": [5, 5, 1],
+        "cast": [10, 10, 1],
+        "taunt": [14, 14, 1],
+        "dizzy": [15, 15, 1],
+        "launched": [16, 16, 1],
+        "dead": [17, 18, 4],
+        "strike": { "frames": [6, 8], "fps": 9 },
+        "throw": [7, 7, 1],
+        "slam": [8, 8, 1],
+        "spin": { "frames": [11, 12, 12, 12], "fps": 8, "loop": true }
+      }
+    },
+    "payshanbe": {
+      "url": "sprites/paishanbe-sheet.png",
+      "lazy": true,
+      "puppet": true,
+      "frameWidth": 600,
+      "frameHeight": 304,
+      "ground": 272,
+      "scale": 0.8,
+      "boom": 13,
+      "chars": {
+        "payshanbe": { "idle": [0, 0, 1], "run": [1, 2, 6, true], "dash": [3, 3, 1], "jump": [3, 3, 1], "fall": [4, 4, 1], "windup": [5, 5, 1], "aim": [5, 5, 1], "cast": [10, 10, 1], "taunt": [14, 14, 1], "dizzy": [15, 15, 1], "launched": [16, 16, 1], "dead": [17, 18, 4], "strike": [6, 7, 8], "throw": [6, 6, 1], "slam": [6, 6, 1], "a1": [7, 7, 1], "heavy": [8, 8, 1], "twerk": [11, 12, 6, true] },
+        "clone": { "idle": [20, 20, 1], "run": [21, 21, 1], "windup": [22, 22, 1], "strike": [23, 23, 1], "hurt": [24, 24, 1], "launched": [24, 24, 1] }
+      }
+    },
+    "enemies": {
+      "url": "sprites/enemies-sheet.png",
+      "puppet": true,
+      "frameWidth": 544,
+      "frameHeight": 216,
+      "ground": 204,
+      "scale": 1,
+      "chars": {
+        "waiter": { "idle": [0, 0, 1], "strike": [1, 1, 1] },
+        "cook": { "idle": [2, 2, 1], "strike": [3, 3, 1] },
+        "griller": { "idle": [35, 35, 1], "throw": [4, 4, 1] },
+        "dancer": { "idle": [5, 5, 1], "spin": [6, 6, 1] },
+        "fakir": { "idle": [36, 36, 1], "throw": [7, 7, 1] },
+        "brute": { "idle": [8, 8, 1], "dash": [9, 9, 1] },
+        "bouncer": { "idle": [11, 11, 1], "strike": [10, 10, 1] },
+        "barman": { "idle": [37, 37, 1], "throw": [12, 12, 1] },
+        "clubber": { "idle": [13, 13, 1], "hurt": [14, 14, 1], "launched": [14, 14, 1] },
+        "sharper": { "idle": [38, 38, 1], "run": [16, 16, 1], "throw": [15, 15, 1] },
+        "fanatic": { "idle": [17, 17, 1] },
+        "hypnotist": { "idle": [39, 39, 1], "throw": [18, 18, 1], "hurt": [19, 19, 1], "launched": [19, 19, 1] },
+        "nomad": { "idle": [40, 40, 1], "strike": [20, 20, 1], "hurt": [24, 24, 1], "launched": [24, 24, 1] },
+        "batyr": { "idle": [21, 21, 1], "hurt": [24, 24, 1], "launched": [24, 24, 1] },
+        "guard": { "idle": [22, 22, 1], "strike": [23, 23, 1] },
+        "capkid": { "idle": [25, 25, 1], "strike": [26, 26, 1] },
+        "coiner": { "idle": [41, 41, 1], "throw": [27, 27, 1] },
+        "hood": { "idle": [28, 28, 1], "hurt": [29, 29, 1], "launched": [29, 29, 1] },
+        "sleeper": { "idle": [30, 30, 1], "strike": [31, 31, 1] },
+        "cabler": { "idle": [32, 32, 1], "launched": [34, 34, 1], "dead": [34, 34, 1] },
+        "support": { "idle": [42, 42, 1], "throw": [33, 33, 1], "launched": [34, 34, 1], "dead": [34, 34, 1] }
+      }
+    }
+  },
+  "emotions": {
+    "dimix": {
+      "url": "sprites/dimix-emotions.png",
+      "frameWidth": 256,
+      "frameHeight": 256
+    },
+    "toha": {
+      "url": "sprites/tokha-emotions.png",
+      "lazy": true,
+      "frameWidth": 256,
+      "frameHeight": 256
+    },
+    "ulahann": {
+      "url": "sprites/ulakhann-emotions.png",
+      "lazy": true,
+      "frameWidth": 256,
+      "frameHeight": 256
+    },
+    "spicer": {
+      "url": "sprites/spicer-emotions.png",
+      "lazy": true,
+      "frameWidth": 256,
+      "frameHeight": 256
+    },
+    "kazantip": {
+      "url": "sprites/kazantip-emotions.png",
+      "lazy": true,
+      "frameWidth": 256,
+      "frameHeight": 256
+    },
+    "baurinho": {
+      "url": "sprites/baurinho-emotions.png",
+      "lazy": true,
+      "frameWidth": 256,
+      "frameHeight": 256
+    },
+    "sashka": {
+      "url": "sprites/sashka-emotions.png",
+      "lazy": true,
+      "frameWidth": 256,
+      "frameHeight": 256
+    },
+    "aido": {
+      "url": "sprites/aydo-emotions.png",
+      "lazy": true,
+      "frameWidth": 256,
+      "frameHeight": 256
+    },
+    "payshanbe": {
+      "url": "sprites/paishanbe-emotions.png",
+      "lazy": true,
+      "frameWidth": 256,
+      "frameHeight": 256
+    }
+  },
+  "portraits": {},
+  "backgrounds": {
+    "1": "backgrounds/floor-1.jpeg",
+    "2": "backgrounds/floor-2.jpeg",
+    "3": "backgrounds/floor-3.jpeg",
+    "4": "backgrounds/floor-4.jpeg",
+    "5": "backgrounds/floor-5.jpeg",
+    "6": "backgrounds/floor-6.jpeg",
+    "7": "backgrounds/floor-7.jpeg",
+    "8": "backgrounds/floor-8.jpeg"
+  }
+}
