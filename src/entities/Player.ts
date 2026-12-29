@@ -2,6 +2,7 @@ import { C, clamp } from '../config/constants';
 import { OUTFITS, WEAPONS, type OutfitDef, type OutfitId, type WeaponDef, type WeaponId } from '../config/weapons';
 import type { Look } from '../art/rig';
 import type { LevelScene } from '../scenes/LevelScene';
+import { cheats } from '../utils/cheats';
 import { controls } from '../utils/controls';
 import { sfx } from '../utils/sound';
 import { Fighter, type Hit } from './Fighter';
@@ -294,7 +295,7 @@ export class Player extends Fighter {
   takeHit(h: Hit): boolean {
     if (this.dead) return false;
     if (this.state === 'dash' && this.t < 0.24) { this.perfect(); return false; }
-    if (this.invulnerable) return false;
+    if (this.invulnerable || cheats.god) return false;
     this.damage(h.dmg);
     if (this.dead) return true;
     this.facing = h.dir > 0 ? -1 : 1;
@@ -308,7 +309,7 @@ export class Player extends Fighter {
 
   /** Прямой урон без отбрасывания и мимо неуязвимости (проклятие чучела, огонь) */
   damage(n: number) {
-    if (this.dead || this.state === 'ult') return;
+    if (this.dead || cheats.god || this.state === 'ult') return;
     this.hp = Math.max(0, this.hp - n);
     this.view.flash = 0.12; sfx.hurt(); this.addHype(2);
     this.lv.fx.text(this.x, this.y - 165, `-${Math.round(n)}`, C.red, 26);

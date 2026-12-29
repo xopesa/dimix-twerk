@@ -1,6 +1,7 @@
 import { C, clamp, GROUND, rnd } from '../config/constants';
 import { EFFIGY, LEVELS, type BossDef, type BossId } from '../config/levels';
 import type { LevelScene } from '../scenes/LevelScene';
+import { cheats } from '../utils/cheats';
 import { sfx } from '../utils/sound';
 import { Enemy } from './Enemy';
 import { Fighter, type Dir, type Hit } from './Fighter';
@@ -424,6 +425,7 @@ export class Boss extends Fighter {
 
   takeHit(h: Hit): boolean {
     if (this.dead || !this.active) return false;
+    if (cheats.oneHit) h = { ...h, dmg: Math.max(h.dmg, this.hp), brk: true, pierce: true };
     const free = !this.act && this.dizzyT <= 0;
     // Пайшанбе копирует и увороты
     if (this.def.id === 'payshanbe' && free && !h.pierce && Math.random() < 0.22 && this.grounded) {

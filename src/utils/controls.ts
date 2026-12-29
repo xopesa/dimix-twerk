@@ -4,7 +4,7 @@
  */
 export type Action =
   | 'left' | 'right' | 'up' | 'down' | 'jump' | 'light' | 'heavy' | 'dash'
-  | 'finish' | 'ult' | 'interact' | 'confirm' | 'pause' | 'mute';
+  | 'finish' | 'ult' | 'interact' | 'confirm' | 'pause' | 'mute' | 'cheat';
 
 const KEYS: Record<string, Action[]> = {
   KeyA: ['left'], ArrowLeft: ['left'], KeyD: ['right'], ArrowRight: ['right'],
@@ -34,6 +34,7 @@ class Controls {
       const acts = KEYS[e.code];
       if (!acts || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault();
+      if (e.code === 'KeyP' && e.shiftKey) { if (!e.repeat) this.queued.add('cheat'); return; } // Shift + P — чит-панель, а не пауза
       if (!e.repeat) acts.forEach((a) => this.queued.add(a));
       this.keys.add(e.code);
     });

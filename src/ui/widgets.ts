@@ -59,6 +59,8 @@ export class ButtonList {
     if (controls.take('confirm')) this.fire();
   }
 
+  setText(i: number, s: string, color: number = C.white) { this.items[i]?.t.setText(s).setColor(css(color)); }
+
   private redraw() {
     this.items.forEach(({ g, t, x, y, e }, i) => {
       const on = i === this.sel, off = e.enabled === false;

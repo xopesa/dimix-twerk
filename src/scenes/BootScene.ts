@@ -27,6 +27,7 @@ export class BootScene extends Phaser.Scene {
     this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (f: Phaser.Loader.File) => console.warn(`Ассет не загрузился, рисую заглушку: ${f.key}`));
     this.load.once(Phaser.Loader.Events.COMPLETE, () => {
       registerSheets(this);
+      this.scene.launch('Cheats');
       this.scene.start('Menu');
     });
     this.load.start();

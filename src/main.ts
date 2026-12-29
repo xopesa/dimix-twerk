@@ -3,6 +3,7 @@ import '@fontsource/russo-one/cyrillic.css';
 import '@fontsource/russo-one/latin.css';
 import { H, W } from './config/constants';
 import { BootScene } from './scenes/BootScene';
+import { CheatScene } from './scenes/CheatScene';
 import { LevelScene } from './scenes/LevelScene';
 import { MenuScene } from './scenes/MenuScene';
 import { StairwellScene } from './scenes/StairwellScene';
@@ -25,7 +26,7 @@ async function start() {
     disableContextMenu: true,
     banner: false,
     audio: { noAudio: true }, // звук полностью свой: src/utils/sound.ts
-    scene: [BootScene, MenuScene, StairwellScene, LevelScene, UIScene],
+    scene: [BootScene, MenuScene, StairwellScene, LevelScene, UIScene, CheatScene],
   });
   game.events.on(Phaser.Core.Events.PRE_STEP, () => controls.poll());
   // для отладки и автотестов из консоли

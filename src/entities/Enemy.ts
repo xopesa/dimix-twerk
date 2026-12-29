@@ -1,6 +1,7 @@
 import { C, clamp, GROUND, rnd } from '../config/constants';
 import type { EnemyDef } from '../config/levels';
 import type { LevelScene } from '../scenes/LevelScene';
+import { cheats } from '../utils/cheats';
 import { sfx } from '../utils/sound';
 import { Fighter, type Dir, type Hit } from './Fighter';
 
@@ -185,6 +186,7 @@ export class Enemy extends Fighter {
 
   takeHit(h: Hit): boolean {
     if (this.state === 'dead') return false;
+    if (cheats.oneHit) h = { ...h, dmg: Math.max(h.dmg, this.hp), brk: true, pierce: true };
     const front = h.dir === -this.facing;
     // блок держит лёгкие удары спереди, тяжёлые его ломают
     if (this.def.ai === 'block' && front && !h.pierce && (this.state === 'move' || this.state === 'recover')) {
